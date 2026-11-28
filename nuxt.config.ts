@@ -1,9 +1,10 @@
-// Temporary Theme Manager acceptance composition; not for public deployment.
+// Loopback-only independent acceptance fixture; never deploy publicly.
 export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
-  extends: ['@nuxt-layers/theme-manager'],
-  runtimeConfig: {
-    themeManager: { mode: 'test' },
-  },
+ compatibilityDate:'2025-07-15',
+ devtools:{enabled:false},
+ app:{head:{htmlAttrs:{lang:'en-GB'},title:'Logging acceptance | Nuxt Layers Test'}},
+ extends:['@nuxt-layers/theme-manager','@nuxt-layers/logging/nuxt'],
+ devServer:{host:'127.0.0.1',port:3107},
+ runtimeConfig:{themeManager:{mode:'test'},logging:{presentation:true,origin:'http://127.0.0.1:3107'},public:{loggingPresentation:true}},
+ css:['~/assets/css/logging-test.css'],
 })

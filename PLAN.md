@@ -1,15 +1,3 @@
-# Plan
+# Acceptance plan
 
-> **In short:** complete and validate the shared application test foundation before creating capability-specific test repositories.
-
-## Current
-
-- Validate the common Theme Manager-integrated dashboard and collapsible sidebar on desktop and mobile.
-- Verify homepage navigation and existing Theme Manager routes operate in the same application.
-- Confirm keyboard navigation, focus visibility and reduced-motion behaviour.
-
-## Next
-
-- Formalise extensible capability navigation and acceptance-scenario registration, after the shared shell is validated.
-- Complete the shared template, then create `nuxt-layers-test/theme-manager-test` from it.
-- Preserve a known-good Theme Manager dependency revision in the lockfile.
+Local evidence: 26 implementation, five independent headless and nine independent HTTP tests passed. Browser and axe acceptance prepared for both modes, including scoped forms, keyboard focus, confirmation and narrow viewport. Browser execution and regenerated frozen lockfile pending. Full manual WCAG, real i18n and Clock, actual providers and production acceptance remain outstanding.
