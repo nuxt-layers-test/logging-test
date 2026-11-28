@@ -17,8 +17,7 @@ Browser acceptance (existing loopback server, separate terminal):
 ```powershell
 pnpm install --no-frozen-lockfile
 pnpm install --frozen-lockfile
-$env:PLAYWRIGHT_BROWSERS_PATH = '0'
 pnpm test:browser:install
 pnpm test:browser
 ```
-Playwright and axe dependencies pinned to established releases, not claimed latest. Commit the regenerated lockfile after verification. Browser suite covers six routes in both modes, scoped form interaction, keyboard focus, confirmation reset, narrow viewport and serious/critical automated axe violations across the full composed page. Automated accessibility is not complete WCAG conformance; manual checks remain required. No browser test executed by AI.
+Playwright 1.65.1 is pinned to avoid the documented Node 26 extraction regression in versions below 1.60.0 (https://github.com/microsoft/playwright/issues/40724 and https://github.com/microsoft/playwright/issues/40998). Browser installation uses the supported CLI, local browser storage and a bounded timeout; no manually extracted files or markers. On Linux CI, provision system libraries using the supported Playwright install --with-deps command in a suitably privileged runner before testing. Commit the regenerated lockfile after verification. Browser suite covers six routes in both modes, scoped form interaction, keyboard focus, confirmation reset, narrow viewport and serious/critical automated axe violations across the full composed page. Automated accessibility is not complete WCAG conformance; manual checks remain required. No browser test executed by AI.

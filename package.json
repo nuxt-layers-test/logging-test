@@ -48,8 +48,8 @@
     "test:headless": "node --test tests/headless.test.ts tests/lifecycle.test.ts",
     "test:http": "node --test tests/http.test.mjs",
     "typecheck": "nuxt typecheck",
-    "test:browser": "playwright test",
-    "test:browser:install": "playwright install chromium"
+    "test:browser": "node scripts/browser.mjs",
+    "test:browser:install": "node scripts/browser.mjs install"
   },
   "dependencies": {
     "nuxt": "4.6.4",
@@ -59,7 +59,7 @@
     "@nuxt-layers/logging": "github:nuxt-layers/logging#2ef4135f022907d1fc941c1e8d38be5ca89863a1"
   },
   "devDependencies": {
-    "@playwright/test": "1.51.1",
+    "@playwright/test": "1.65.1",
     "@axe-core/playwright": "4.10.2"
   }
 }
