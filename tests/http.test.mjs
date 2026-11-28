@@ -42,3 +42,10 @@ test('HTTP scoped health excludes deployment-wide metadata',async()=>{
  assert.equal('reservations' in result,false)
  assert.equal((await call('journalHealth',q)).status,400)
 })
+
+test('recovery HTTP mode is bound to operation and missing durable composition fails closed',async()=>{
+ const input={target:{tenantId:'fixture-a',source:'fixture',id:'record'},destination:'local',requestId:'recover-1',mode:'retry'}
+ assert.equal((await call('delivery.reconcile',input)).status,400)
+ assert.equal((await (await call('delivery.retry',input)).json()).status,'unavailable')
+ assert.equal((await call('maintainRetirement',{})).status,400)
+})
