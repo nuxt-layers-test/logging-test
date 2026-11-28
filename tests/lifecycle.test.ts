@@ -133,3 +133,29 @@ test('packaged health distinguishes retained observations from host receipt coun
   assert.equal((await service.readPipelineHealth({...caller,tenantId:'b'},q)).status,'rejected')
  }finally{service.close()}
 })
+
+test('packaged recovery and qualified scoped health are independently consumable',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'logging-final-acceptance-'))
+ const store=createSqliteLifecycleJournal(join(dir,'logging.sqlite'))
+ let writes=0
+ const service=createLogging(options({diagnosticStore:store,rules:[{...rule,destinations:['remote']}],externalSinks:[{id:'remote',sink:{write:async()=>{writes++;return writes===1?'refused':'delivered'}}}]}))
+ try{
+  const receipt=await service.submit(caller,diagnostic)
+  assert.equal(receipt.status,'accepted')
+  const before=await service.readPipelineHealth(caller,q)
+  assert.equal(before.status,'completed')
+  if(before.status==='completed'){
+   assert.equal(before.backlogRecords,1)
+   assert.equal(before.severityDistribution.info,1)
+   assert.equal(before.scopeIntake?.accepted,1)
+  }
+  const request={target:{tenantId:'a',source:'fixture',id:receipt.id!},destination:'remote',requestId:'retry',mode:'retry' as const}
+  assert.equal((await service.recoverDelivery({...caller,tenantId:'b'},request)).status,'rejected')
+  assert.equal((await service.recoverDelivery(caller,request)).status,'delivered')
+  assert.equal((await service.recoverDelivery(caller,request)).status,'blocked')
+  assert.equal(writes,2)
+  const after=await service.readPipelineHealth(caller,q)
+  if(after.status==='completed')assert.equal(after.backlogRecords,0)
+  assert.equal((await service.maintainRetirement()).status,'unavailable')
+ }finally{service.close();store.close();rmSync(dir,{recursive:true,force:true})}
+})
