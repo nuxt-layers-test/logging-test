@@ -8,15 +8,15 @@ const routes=[
  ['/logging/settings','Settings and retention'],
  ['/logging/data-management','Exports and data management']
 ] as const
-test.beforeEach(async({page},info)=>{
- await page.goto('/logging')
- await page.getByRole('button',{name:'Appearance'}).click()
- await page.getByRole('button',{name:info.project.name,exact:true}).click()
- await expect(page.locator('html')).toHaveClass(info.project.name==='dark'?/\bdark\b/:/^(?!.*\bdark\b).*$/)
- await page.keyboard.press('Escape')
-})
-for(const [route,title] of routes)test(route+' renders and passes automated accessibility checks',async({page})=>{
+async function openReady(page:import('@playwright/test').Page,route:string,mode:string){
  await page.goto(route)
+ await expect(page.locator('html')).toHaveAttribute('data-test-ready','true')
+ if(mode==='dark')await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+ else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+ await expect.poll(()=>page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme)).toBe(mode)
+}
+for(const [route,title] of routes)test(route+' renders and passes automated accessibility checks',async({page},info)=>{
+ await openReady(page,route,info.project.name)
  const panel=page.locator('.logging-panel')
  await expect(panel.getByRole('heading',{name:title,exact:true})).toBeVisible()
  await expect(panel.getByLabel('Tenant identifier')).toBeVisible()
@@ -27,8 +27,8 @@ for(const [route,title] of routes)test(route+' renders and passes automated acce
  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()
  expect(result.violations.filter(v=>v.impact==='serious'||v.impact==='critical'),JSON.stringify(result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})))).toEqual([])
 })
-test('scoped records form succeeds and clears on scope edit',async({page})=>{
- await page.goto('/logging/records')
+test('scoped records form succeeds and clears on scope edit',async({page},info)=>{
+ await openReady(page,'/logging/records',info.project.name)
  const panel=page.locator('.logging-panel')
  await panel.getByLabel('Tenant identifier').fill('fixture-a')
  await panel.getByLabel('Source identifier').fill('fixture')
@@ -41,8 +41,8 @@ test('scoped records form succeeds and clears on scope edit',async({page})=>{
  await panel.getByRole('button',{name:'Load',exact:true}).click()
  await expect(panel.locator('pre')).toContainText('"status": "rejected"')
 })
-test('keyboard navigation and protected command confirmation',async({page})=>{
- await page.goto('/logging/data-management')
+test('keyboard navigation and protected command confirmation',async({page},info)=>{
+ await openReady(page,'/logging/data-management',info.project.name)
  const panel=page.locator('.logging-panel')
  const tenant=panel.getByLabel('Tenant identifier')
  await tenant.focus()
@@ -58,9 +58,30 @@ test('keyboard navigation and protected command confirmation',async({page})=>{
  await panel.getByLabel('Tenant identifier').fill('fixture-b')
  await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeDisabled()
 })
-test('mobile panel fits viewport',async({page})=>{
+test('mobile panel fits viewport',async({page},info)=>{
  await page.setViewportSize({width:390,height:844})
- await page.goto('/logging/data-management')
+ await openReady(page,'/logging/data-management',info.project.name)
  await expect(page.locator('.logging-panel')).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+})
+
+test('host appearance controls change and persist colour mode',async({page},info)=>{
+ const initial=info.project.name
+ const opposite=initial==='light'?'dark':'light'
+ await openReady(page,'/logging',initial)
+ const menu=page.getByRole('button',{name:'Appearance'})
+ await menu.click()
+ await expect(menu).toHaveAttribute('aria-expanded','true')
+ await page.getByRole('button',{name:opposite,exact:true}).click()
+ if(opposite==='dark')await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+ else await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+ await page.keyboard.press('Escape')
+ await expect(menu).toHaveAttribute('aria-expanded','false')
+ await expect(menu).toBeFocused()
+ await openReady(page,'/logging/records',opposite)
+ await menu.click()
+ await expect(menu).toHaveAttribute('aria-expanded','true')
+ await page.getByRole('button',{name:'system',exact:true}).click()
+ await page.keyboard.press('Escape')
+ await openReady(page,'/logging',initial)
 })
