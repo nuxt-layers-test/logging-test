@@ -100,3 +100,36 @@ test('missing provider and policy ports fail closed',async()=>{
   assert.equal((await service.changePolicy(caller,{tenantId:'a',source:'fixture',expectedRevision:'v1',requestId:'req',policy:{revision:'v2',rules:[rule]}})).status,'unavailable')
  }finally{service.close()}
 })
+
+test('packaged journal capacity and durable external reservation survive recomposition',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'logging-bounded-acceptance-'))
+ const path=join(dir,'logging.sqlite')
+ let store=createSqliteLifecycleJournal(path,1),calls=0
+ const compose=()=>createLogging(options({diagnosticStore:store,providerLifecycle:async()=>{calls++;return {status:'uncertain'}}}))
+ let service=compose()
+ const target={tenantId:'a',source:'fixture',id:'record'}
+ const request={action:'erase' as const,target,destination:'local',requestId:'req'}
+ try{
+  assert.equal((await service.runProviderLifecycle(caller,request)).status,'uncertain')
+  assert.equal(calls,1)
+  service.close();store.close();store=createSqliteLifecycleJournal(path,1);service=compose()
+  assert.equal((await service.runProviderLifecycle(caller,request)).status,'uncertain')
+  assert.equal(calls,1)
+  assert.equal((await service.restrictDiagnostic(caller,target,'another')).status,'unavailable')
+  const h=await service.journalHealth()
+  assert.equal(h.status,'completed')
+  if(h.status==='completed'){assert.equal(h.capacity,1);assert.equal(h.reservations,1);assert.equal(h.pending,0);assert.equal(h.oldestPendingAgeMs,null)}
+ }finally{service.close();store.close();rmSync(dir,{recursive:true,force:true})}
+})
+test('packaged health distinguishes retained observations from host receipt counts',async()=>{
+ const service=createLogging(options())
+ try{
+  await service.submit(caller,diagnostic)
+  assert.equal(service.hostHealth().intake.accepted,1)
+  assert.equal(service.hostHealth().activeIntake,0)
+  const health=await service.readPipelineHealth(caller,q)
+  assert.equal(health.status,'completed')
+  if(health.status==='completed'){assert.equal(health.storage,'process-local');assert.equal(health.timeQuality,'verified');assert.equal(health.records,1)}
+  assert.equal((await service.readPipelineHealth({...caller,tenantId:'b'},q)).status,'rejected')
+ }finally{service.close()}
+})
