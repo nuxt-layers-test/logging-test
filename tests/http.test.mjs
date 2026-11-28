@@ -31,3 +31,14 @@ test('HTTP rejects missing request marker and malformed JSON',async()=>{
  assert.equal((await fetch(base+'/api/logging/operation',{method:'POST',headers,body:'{}'})).status,403)
  assert.equal((await fetch(base+'/api/logging/operation',{method:'POST',headers:{...headers,'x-logging-request':'1'},body:'{'})).status,400)
 })
+
+test('HTTP scoped health excludes deployment-wide metadata',async()=>{
+ const result=await (await call('health',q)).json()
+ assert.equal(result.status,'completed')
+ assert.equal(result.storage,'process-local')
+ assert.equal(result.timeQuality,'unknown')
+ assert.equal(typeof result.observedAt,'string')
+ assert.equal('intake' in result,false)
+ assert.equal('reservations' in result,false)
+ assert.equal((await call('journalHealth',q)).status,400)
+})
