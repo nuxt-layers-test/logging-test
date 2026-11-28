@@ -56,7 +56,7 @@
     "vue": "^3.5.44",
     "vue-router": "^5.4.0",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#master",
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#2ef4135f022907d1fc941c1e8d38be5ca89863a1"
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#fd5164ce6e3f7f894dc78be6a7780412dcd7c17e"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
