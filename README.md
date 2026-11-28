@@ -2,16 +2,17 @@
 
 AI-driven development under the [architecture protocol](https://github.com/nuxt-layers/architecture/blob/master/CONTRIBUTING.md).
 
-Local-only fixture, never public deployment. Uses published Logging contract and candidate commit 2ef4135f022907d1fc941c1e8d38be5ca89863a1; switch to accepted master after merge. Theme Manager's public default/test composition only; English catalogue shim is not real i18n acceptance. The lockfile was regenerated and frozen installation verified locally on the accepted candidate. No tests run by AI.
+Local-only fixture, never public deployment. Uses published Logging contract and candidate commit fd5164ce6e3f7f894dc78be6a7780412dcd7c17e; switch to accepted master after merge. Theme Manager's public default/test composition only; English catalogue shim is not real i18n acceptance. Regenerate the lockfile and verify frozen installation for this candidate. No tests run by AI.
 
 PowerShell:
 ```powershell
 pnpm install --no-frozen-lockfile
 pnpm install --frozen-lockfile
 pnpm test:headless
+pnpm typecheck
 pnpm dev
 ```
-In another terminal: `pnpm test:http`. Fixture binds loopback port 3107; no real identity or evidence provider. Local evidence: 26 implementation, five independent headless and nine independent HTTP tests passed on Node 26.13.0 / Nuxt 4.6.4. Full browser, axe, real i18n, Clock and provider acceptance remain outstanding.
+In another terminal: `pnpm test:http`. Fixture binds loopback port 3107; no real identity or evidence provider. Earlier independent results are historical. Current candidate requires headless, HTTP, browser and host typecheck verification. Full manual accessibility, real i18n, Clock and production provider acceptance remain outstanding.
 
 Browser acceptance (existing loopback server, separate terminal):
 ```powershell

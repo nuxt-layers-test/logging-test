@@ -53,8 +53,13 @@ test('keyboard navigation and protected command confirmation',async({page},info)
  await panel.getByLabel('Request identifier').fill('fixture-request')
  await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeDisabled()
  await panel.getByLabel('Record identifier').fill('fixture-id')
+ await panel.getByLabel('Operation to confirm').selectOption('erase')
  await panel.getByLabel('I confirm this scoped request').check()
  await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeEnabled()
+ await expect(panel.getByRole('button',{name:'Restrict',exact:true})).toBeDisabled()
+ await panel.getByLabel('Request identifier').fill('changed-request')
+ await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeDisabled()
+ await panel.getByLabel('I confirm this scoped request').check()
  await panel.getByLabel('Tenant identifier').fill('fixture-b')
  await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeDisabled()
 })
@@ -84,4 +89,30 @@ test('host appearance controls change and persist colour mode',async({page},info
  await page.getByRole('button',{name:'system',exact:true}).click()
  await page.keyboard.press('Escape')
  await openReady(page,'/logging',initial)
+})
+
+test('scope ABA invalidates delayed record responses',async({page},info)=>{
+ await openReady(page,'/logging/records',info.project.name)
+ const panel=page.locator('.logging-panel')
+ const tenant=panel.getByLabel('Tenant identifier')
+ await tenant.fill('fixture-a')
+ await panel.getByLabel('Source identifier').fill('fixture')
+ await panel.getByLabel('From (local time)').fill('2026-11-26T00:00')
+ await panel.getByLabel('To (local time)').fill('2026-11-26T01:00')
+ await panel.getByLabel('Diagnostic code').fill('fixture.ok')
+ let release!:()=>void, entered!:()=>void
+ const gate=new Promise<void>(r=>{release=r}), ready=new Promise<void>(r=>{entered=r})
+ await page.route('**/api/logging/operation',async route=>{
+  entered()
+  await gate
+  await route.fulfill({json:{status:'completed',records:[],coverage:'delayed fixture'}})
+ })
+ await panel.getByRole('button',{name:'Load',exact:true}).click()
+ await ready
+ try {
+  await tenant.fill('fixture-b')
+  await tenant.fill('fixture-a')
+ }finally{release()}
+ await expect(panel.getByRole('button',{name:'Load',exact:true})).toBeEnabled()
+ await expect(panel.locator('pre')).toHaveCount(0)
 })
