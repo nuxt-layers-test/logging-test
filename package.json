@@ -50,10 +50,10 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "nuxt": "^4.6.3",
+    "nuxt": "4.6.4",
     "vue": "^3.5.44",
     "vue-router": "^5.4.0",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#master",
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#5a81d7e802092d473f02f256871f84c5063c2b2b"
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#2ef4135f022907d1fc941c1e8d38be5ca89863a1"
   }
 }
