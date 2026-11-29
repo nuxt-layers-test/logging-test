@@ -12,7 +12,7 @@ const q={tenantId:'a',source:'fixture',from:stamp,to:stamp,limit:10}
 const diagnostic={version:1 as const,code:'fixture.ok',severity:'info' as const,occurrenceTime:stamp,attributes:{latency:1}}
 const approval:LifecycleDecision={status:'approved',evidenceRef:'fixture-evidence',preservation:'clear'}
 function options(extra:Partial<Options<typeof caller>>={}):Options<typeof caller>{
- return {resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'fixture'}),now:()=>({instant:stamp,quality:'verified'}),localSink:{write:async()=> 'delivered'},rules:[rule],policyRevision:'v1',retentionMs:1000,approveLifecycle:async()=>approval,...extra}
+ return {fixtureMode:true,resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'fixture'}),now:()=>({instant:stamp,quality:'verified'}),localSink:{write:async()=> 'delivered'},rules:[rule],policyRevision:'v1',retentionMs:1000,approveLifecycle:async()=>approval,...extra}
 }
 test('durable independent consumption: recovery, scoped visibility, outbox replay and erasure',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'logging-acceptance-'))

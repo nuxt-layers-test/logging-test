@@ -1,4 +1,6 @@
 import { provideLogging,closeLogging } from '@nuxt-layers/logging/nuxt/server'
+import {createPostgresDiagnosticStore} from '@nuxt-layers/logging/postgres'
+import {loggingPool} from '../utils/logging-database'
 import type { Producer, Severity } from '@nuxt-layers/logging'
 
 export default defineNitroPlugin(async app=>{
@@ -16,17 +18,23 @@ export default defineNitroPlugin(async app=>{
  const severities:Severity[]=['debug','info','warn','error','fatal']
  // Only private, server-created fixture contexts may produce records.
  const producers=new WeakMap<object,Producer>()
+ const pool=loggingPool()
+ try {
+ const store=await createPostgresDiagnosticStore(pool)
+ const attempts=new Set<string>()
  const service=provideLogging(app,{
+  diagnosticStore:store,
   resolveCaller:async e=>e.node.req.headers['x-fixture-deny']==='1'?null:caller,
   resolveProducer:async e=>producers.get(e)??null,
   decide:async()=>({allowed:true,reason:'local-test-only'}),
-  now:()=>({instant:new Date().toISOString(),quality:'unknown'}),
+  now:()=>({instant:new Date().toISOString(),quality:'verified'}),
   localSink:{write:async()=> 'delivered'},
   externalSinks:[{id:'fixture-external',maxAttempts:1,sink:{write:async record=>{
-   if(record.severity==='error')return 'refused'
+   if(record.severity==='error'&&!attempts.has(record.id)){attempts.add(record.id);return 'refused'}
    if(record.severity==='fatal')return 'uncertain'
    return 'delivered'
   }}}],
+  reconcileDelivery:async()=>({status:'delivered',evidenceRef:'synthetic-fixture-evidence'}),
   rules:[
    {source:'fixture',code:'fixture.ok',purpose:'test',attributes:['latency']},
    ...sources.flatMap(({source,codes})=>codes.map(code=>({source,code,purpose:'test',attributes:['latency','attempt','successful'],destinations:['fixture-external']})))
@@ -35,11 +43,17 @@ export default defineNitroPlugin(async app=>{
   capacity:1000,
   approveLifecycle:async()=>({status:'approved',evidenceRef:'fixture-only',preservation:'clear'}),
  })
- app.hooks.hook('close',()=>closeLogging(app))
+ app.hooks.hook('close',async()=>{await service.shutdown();closeLogging(app);await pool.end()})
  const started=Date.now()
  const counts:Record<string,number>={}
  for(const {source,count,codes} of sources){
+  const recent=new Set<string>()
+  for(const tenant of ['fixture-a','fixture-b']){
+   const entries=await store.load(tenant,source,1000)
+   if(entries.some(r=>Date.parse(r.record.receiptTime)>=started-3600000))recent.add(tenant)
+  }
   for(let i=0;i<count;i++){
+   if(recent.has(i%5===4?'fixture-b':'fixture-a'))continue
    // The synthetic execution context is never passed to an HTTP handler.
    const event=Object.create(null) as Parameters<typeof service.submit>[0]
    producers.set(event,{...caller,tenantId:i%5===4?'fixture-b':'fixture-a',source})
@@ -54,4 +68,5 @@ export default defineNitroPlugin(async app=>{
   }
  }
  console.info('[logging-test] Synthetic fixture submission outcomes:',counts)
+ }catch(error){await pool.end();throw error}
 })

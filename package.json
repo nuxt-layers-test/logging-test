@@ -49,20 +49,25 @@
     "test:http": "node --test tests/http.test.mjs",
     "typecheck": "nuxt typecheck",
     "test:browser": "node scripts/browser.mjs",
-    "test:browser:install": "node scripts/browser.mjs install"
+    "test:browser:install": "node scripts/browser.mjs install",
+    "db:migrate": "node scripts/migrate-logging.mjs",
+    "test:postgres": "node --test tests/postgres.test.ts"
   },
   "dependencies": {
     "@nuxt-layers/logging": "github:nuxt-layers/logging#master",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#master",
     "nuxt": "4.6.4",
     "vue": "^3.5.44",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.4.0",
+    "@nuxt/ui": "^4.0.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
     "@playwright/test": "1.65.1",
     "@types/node": "^26.6.11",
     "typescript": "6.0.3",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.3.14",
+    "@types/pg": "^8.15.6"
   }
 }
