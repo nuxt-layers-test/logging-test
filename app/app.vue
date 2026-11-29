@@ -18,13 +18,12 @@
           <span aria-hidden="true">⌂</span><span v-if="!collapsed || mobileOpen">Dashboard</span>
         </NuxtLink>
         <div class="test-nav__section">
-          <button type="button" class="test-nav__section-toggle gap-step-sm rounded-control p-step-sm text-pen-base-default hover:bg-fill-base-hover hover:text-pen-base-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-focus" :aria-expanded="capabilitiesOpen" aria-label="Capabilities" aria-controls="test-capability-links" @click="capabilitiesOpen = !capabilitiesOpen">
+          <button type="button" class="test-nav__section-toggle gap-step-sm rounded-control p-step-sm text-pen-base-default hover:bg-fill-base-hover hover:text-pen-base-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-focus" :aria-expanded="capabilitiesOpen" aria-controls="test-capability-links" @click="capabilitiesOpen = !capabilitiesOpen">
             <span aria-hidden="true">▦</span><span v-if="!collapsed || mobileOpen">Capabilities</span><span v-if="!collapsed || mobileOpen" aria-hidden="true">{{ capabilitiesOpen ? '⌄' : '›' }}</span>
           </button>
           <div v-if="capabilitiesOpen" id="test-capability-links">
-            <NuxtLink to="/logging" class="test-nav__link text-pen-base-default hover:bg-fill-base-hover focus-visible:outline-edge-base-focus" @click="mobileOpen = false">Logging</NuxtLink>
-            <NuxtLink to="/theme-manager" aria-label="Theme Manager" class="test-nav__link gap-step-sm rounded-control p-step-sm text-pen-base-default hover:bg-fill-base-hover hover:text-pen-base-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-focus" active-class="test-nav__link--active bg-fill-primary-selected text-pen-primary-selected border-edge-primary-selected" @click="mobileOpen = false">
-              <img v-if="!themeManagerLogoFailed" src="/theme-manager-logo.png" alt="" class="size-6 shrink-0 rounded-control object-contain" @error="themeManagerLogoFailed = true" /><span v-else aria-hidden="true">◈</span><span v-if="!collapsed || mobileOpen">Theme Manager</span>
+            <NuxtLink v-for="capability in capabilities" :key="capability.path" :to="capability.path" :aria-label="capability.name" class="test-nav__link gap-step-sm rounded-control p-step-sm text-pen-base-default hover:bg-fill-base-hover hover:text-pen-base-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-focus" :class="{'test-nav__link--active bg-fill-primary-selected text-pen-primary-selected border-edge-primary-selected': route.path===capability.path || route.path.startsWith(capability.path+'/')}" @click="mobileOpen = false">
+              <img v-if="!failedLogos[capability.path]" :src="capability.logo" alt="" class="size-6 shrink-0 rounded-control object-contain" @error="failedLogos[capability.path]=true" /><span v-else class="size-6 shrink-0" aria-hidden="true">◈</span><span v-if="!collapsed || mobileOpen">{{ capability.name }}</span>
             </NuxtLink>
           </div>
         </div>
@@ -38,7 +37,7 @@
         <NuxtLink to="/" aria-label="Nuxt Layers Test home" class="flex min-w-0 items-center gap-step-sm text-pen-base-default no-underline focus-visible:outline-focus focus-visible:outline-edge-base-focus">
           <TestBrand class="test-toolbar-brand" compact />
         </NuxtLink>
-        <NuxtLink to="/admin" class="hidden rounded-control px-step-xs py-step-2xs text-caption text-pen-link-default hover:bg-fill-link-hover hover:text-pen-link-hover focus-visible:outline-focus focus-visible:outline-edge-link-focus sm:inline">Test dashboard</NuxtLink>
+        <NuxtLink to="/admin" class="hidden rounded-control border border-edge-primary-default bg-fill-primary-default px-step-sm py-step-xs text-body text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-edge-primary-focus sm:inline-flex">Test dashboard</NuxtLink>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-step-sm">
           <TestAppearanceMenu />
           <div class="flex items-center gap-step-xs rounded-control border border-edge-base-default bg-fill-base-default px-step-sm py-step-xs text-caption text-pen-muted-default" role="status" aria-label="Authentication status">
@@ -48,6 +47,7 @@
         </div>
       </header>
       <main id="main-content" class="test-main p-step-md md:p-step-lg">
+        <LoggingFixtureControls v-if="route.path === '/logging' || route.path.startsWith('/logging/')" :key="route.fullPath" />
         <NuxtPage />
       </main>
     </div>
@@ -60,7 +60,8 @@ const route = useRoute()
 const collapsed = ref(false)
 const mobileOpen = ref(false)
 const capabilitiesOpen = ref(true)
-const themeManagerLogoFailed = ref(false)
+const capabilities = useTestCapabilities()
+const failedLogos = reactive<Record<string,boolean>>({})
 </script>
 
 <style>
