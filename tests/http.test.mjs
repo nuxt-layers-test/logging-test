@@ -35,17 +35,19 @@ test('HTTP rejects missing request marker and malformed JSON',async()=>{
 test('HTTP scoped health excludes deployment-wide metadata',async()=>{
  const result=await (await call('health',q)).json()
  assert.equal(result.status,'completed')
- assert.equal(result.storage,'process-local')
- assert.equal(result.timeQuality,'unknown')
+ assert.equal(result.storage,'durable')
+ assert.equal(result.timeQuality,'verified')
  assert.equal(typeof result.observedAt,'string')
  assert.equal('intake' in result,false)
  assert.equal('reservations' in result,false)
  assert.equal((await call('journalHealth',q)).status,400)
 })
 
-test('recovery HTTP mode is bound to operation and missing durable composition fails closed',async()=>{
+test('recovery HTTP mode is bound to operation and missing records are blocked',async()=>{
  const input={target:{tenantId:'fixture-a',source:'fixture',id:'record'},destination:'local',requestId:'recover-1',mode:'retry'}
  assert.equal((await call('delivery.reconcile',input)).status,400)
- assert.equal((await (await call('delivery.retry',input)).json()).status,'unavailable')
+ assert.equal((await (await call('delivery.retry',input)).json()).status,'blocked')
+ assert.equal((await (await call('delivery.retry',input,{'x-fixture-deny':'1'})).json()).status,'rejected')
+ assert.equal((await (await call('delivery.retry',{...input,target:{...input.target,tenantId:'fixture-b'}})).json()).status,'rejected')
  assert.equal((await call('maintainRetirement',{})).status,400)
 })
