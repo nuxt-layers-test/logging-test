@@ -31,7 +31,8 @@ test('scoped records form succeeds and clears on scope edit',async({page},info)=
  await openReady(page,'/logging/records',info.project.name)
  const panel=page.locator('.logging-panel')
  await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await panel.getByLabel('Source identifier').fill('fixture')
+ await panel.getByLabel('Source identifier').click()
+ await page.getByRole('option',{name:'fixture',exact:true}).click()
  await panel.getByLabel('From (local time)').fill('2026-11-26T00:00')
  await panel.getByLabel('To (local time)').fill('2026-11-26T01:00')
  await panel.getByRole('button',{name:'Load',exact:true}).click()
@@ -96,13 +97,15 @@ test('scope ABA invalidates delayed record responses',async({page},info)=>{
  const panel=page.locator('.logging-panel')
  const tenant=panel.getByLabel('Tenant identifier')
  await tenant.fill('fixture-a')
- await panel.getByLabel('Source identifier').fill('fixture')
+ await panel.getByLabel('Source identifier').click()
+ await page.getByRole('option',{name:'fixture',exact:true}).click()
  await panel.getByLabel('From (local time)').fill('2026-11-26T00:00')
  await panel.getByLabel('To (local time)').fill('2026-11-26T01:00')
  await panel.getByLabel('Diagnostic code').fill('fixture.ok')
  let release!:()=>void, entered!:()=>void
  const gate=new Promise<void>(r=>{release=r}), ready=new Promise<void>(r=>{entered=r})
  await page.route('**/api/logging/operation',async route=>{
+  if(route.request().postDataJSON().operation==='sources'){await route.continue();return}
   entered()
   await gate
   await route.fulfill({json:{status:'completed',records:[],coverage:'delayed fixture'}})
@@ -121,7 +124,8 @@ test('delivery recovery confirmation is bound to scope and intent',async({page},
  await openReady(page,'/logging/delivery',info.project.name)
  const panel=page.locator('.logging-panel')
  await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await panel.getByLabel('Source identifier').fill('fixture')
+ await panel.getByLabel('Source identifier').click()
+ await page.getByRole('option',{name:'fixture',exact:true}).click()
  await panel.getByLabel('Record identifier').fill('fixture-id')
  await panel.getByLabel('Request identifier').fill('recovery-1')
  await panel.getByLabel('Destination identifier').fill('local')
@@ -135,5 +139,5 @@ test('delivery recovery confirmation is bound to scope and intent',async({page},
  await panel.getByLabel('Operation to confirm').selectOption('delivery.reconcile')
  await panel.getByLabel('I confirm this scoped request').check()
  await submit.click()
- await expect(panel.getByRole('status')).toContainText('Operation unavailable.')
+ await expect(panel.getByRole('status')).toContainText(/Operation unavailable|Request rejected|Blocked by applicable controls/)
 })

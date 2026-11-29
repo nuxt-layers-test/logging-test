@@ -1,4 +1,5 @@
 <template>
+  <UApp>
   <NuxtRouteAnnouncer />
   <NuxtPage v-if="route.path === '/'" />
   <div v-else class="test-shell bg-fill-floor-default text-pen-floor-default">
@@ -51,6 +52,7 @@
       </main>
     </div>
   </div>
+  </UApp>
 </template>
 
 <script setup lang="ts">

@@ -1,6 +1,8 @@
 // Loopback-only independent acceptance fixture; never deploy publicly.
 export default defineNuxtConfig({
  compatibilityDate:'2025-07-15',
+ modules:['@nuxt/ui'],
+ ui:{colorMode:false},
  devtools:{enabled:false},
  app:{head:{htmlAttrs:{lang:'en-GB'},title:'Logging acceptance | Nuxt Layers Test'}},
  extends:['@nuxt-layers/theme-manager','@nuxt-layers/logging/nuxt'],
