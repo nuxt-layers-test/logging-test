@@ -54,7 +54,7 @@
     "test:postgres": "node --test tests/postgres.test.ts"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#6db1055e8a2a3e32def68e7e8da3388585631559",
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#master",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#master",
     "nuxt": "4.6.4",
     "vue": "^3.5.44",
