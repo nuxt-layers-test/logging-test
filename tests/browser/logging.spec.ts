@@ -31,8 +31,8 @@ test('scoped records form succeeds and clears on scope edit',async({page},info)=
  await openReady(page,'/logging/records',info.project.name)
  const panel=page.locator('.logging-panel')
  await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await panel.getByLabel('Source identifier').click()
- await page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'fixture',exact:true}).click()
+ await expect(panel.getByLabel('Source identifier')).toBeEnabled()
+ await panel.getByLabel('Source identifier').selectOption('fixture')
  await panel.getByLabel('From (local time)').fill('2026-11-26T00:00')
  await panel.getByLabel('To (local time)').fill('2026-11-26T01:00')
  await panel.getByRole('button',{name:'Load',exact:true}).click()
@@ -61,12 +61,14 @@ test('keyboard navigation and protected command confirmation',async({page},info)
  const focus=await source.evaluate(el=>({style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth),shadow:getComputedStyle(el).boxShadow,visible:el.matches(':focus-visible')}))
  expect(focus.visible).toBe(true)
  expect((focus.style!=='none'&&focus.width>0)||(focus.shadow!=='none'&&focus.shadow!==unfocused)).toBe(true)
- await page.keyboard.press('Enter')
- await expect(page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'fixture',exact:true})).toBeVisible()
- await page.keyboard.press('Escape')
- await expect(source).toBeFocused()
- await source.click()
- await page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'fixture',exact:true}).click()
+ // Native select: options are semantically exposed without an artificial popup.
+ await expect(source.locator('option[value="fixture"]')).toHaveText('fixture')
+ await source.press('End')
+ const lastOption=await source.locator('option').last().getAttribute('value')
+ await expect(source).toHaveValue(lastOption!)
+ await source.press('Tab')
+ await expect(source).not.toBeFocused()
+ await source.selectOption('fixture')
  await panel.getByLabel('Request identifier').fill('fixture-request')
  await expect(panel.getByRole('button',{name:'Erase',exact:true})).toBeDisabled()
  await panel.getByLabel('Record identifier').fill('fixture-id')
@@ -116,8 +118,8 @@ test('scope ABA invalidates delayed record responses',async({page},info)=>{
  const panel=page.locator('.logging-panel')
  const tenant=panel.getByLabel('Tenant identifier')
  await tenant.fill('fixture-a')
- await panel.getByLabel('Source identifier').click()
- await page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'fixture',exact:true}).click()
+ await expect(panel.getByLabel('Source identifier')).toBeEnabled()
+ await panel.getByLabel('Source identifier').selectOption('fixture')
  await panel.getByLabel('From (local time)').fill('2026-11-26T00:00')
  await panel.getByLabel('To (local time)').fill('2026-11-26T01:00')
  await panel.getByLabel('Diagnostic code').fill('fixture.ok')
@@ -142,9 +144,15 @@ test('scope ABA invalidates delayed record responses',async({page},info)=>{
 test('delivery recovery confirmation is bound to scope and intent',async({page},info)=>{
  await openReady(page,'/logging/delivery',info.project.name)
  const panel=page.locator('.logging-panel')
- await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await panel.getByLabel('Source identifier').click()
- await page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'fixture',exact:true}).click()
+ // Let the initial automatic read settle before preparing a protected operation.
+ // Its completion deliberately clears confirmation; do not race it with operator input.
+ await expect(panel.locator('pre')).toContainText('"status": "completed"')
+ await expect(panel.getByRole('button',{name:'Load',exact:true})).toBeEnabled()
+ await expect(panel.getByLabel('Tenant identifier')).toHaveValue('fixture-a')
+ const source=panel.getByLabel('Source identifier')
+ await expect(source).toBeEnabled()
+ await source.selectOption('fixture')
+ await expect(source).toHaveValue('fixture')
  await panel.getByLabel('Record identifier').fill('fixture-id')
  await panel.getByLabel('Request identifier').fill('recovery-1')
  await panel.getByLabel('Destination identifier').fill('local')
@@ -152,6 +160,7 @@ test('delivery recovery confirmation is bound to scope and intent',async({page},
  const submit=panel.getByRole('button',{name:'Submit recovery request'})
  await expect(submit).toBeDisabled()
  await panel.getByLabel('I confirm this scoped request').check()
+ await expect(panel.getByLabel('I confirm this scoped request')).toBeChecked()
  await expect(submit).toBeEnabled()
  await panel.getByLabel('Destination identifier').fill('changed')
  await expect(submit).toBeDisabled()
@@ -166,8 +175,8 @@ test('normalised diagnostic is visible in the real scoped records table',async({
  const panel=page.locator('.logging-panel')
  const localMinute=(date:Date)=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
  await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await panel.getByLabel('Source identifier').click()
- await page.getByRole('listbox',{name:'Source identifier'}).getByRole('option',{name:'authentication',exact:true}).click()
+ await expect(panel.getByLabel('Source identifier')).toBeEnabled()
+ await panel.getByLabel('Source identifier').selectOption('authentication')
  await panel.getByLabel('From (local time)').fill(localMinute(new Date(Date.now()-7200000)))
  await panel.getByLabel('To (local time)').fill(localMinute(new Date(Date.now()+120000)))
  await panel.getByLabel('Diagnostic code').fill('authentication.normalised')
@@ -178,4 +187,85 @@ test('normalised diagnostic is visible in the real scoped records table',async({
  await expect(row).toContainText('Warning')
  await expect(row).toContainText('normalised-authentication-fixture')
  await expect(panel).not.toContainText('private synthetic challenge payload')
+})
+
+// Consumer-owned evidence: the reusable components render the effective Theme Manager tokens.
+// Probe computed colours instead of assuming the default palette or copying token values.
+test('first-party controls, table and badge consume Theme Manager in the actual records journey',async({page},info)=>{
+ await openReady(page,'/logging/records',info.project.name)
+ const panel=page.locator('.logging-panel')
+ const source=panel.getByLabel('Source identifier')
+ await expect(source).toBeEnabled()
+ await source.selectOption('authentication')
+ await panel.getByRole('button',{name:'Load',exact:true}).click()
+ const table=panel.getByRole('table',{name:'Diagnostic records'})
+ await expect(table).toBeVisible()
+ await expect(table.getByRole('columnheader',{name:'Diagnostic code'})).toBeVisible()
+ const button=panel.getByRole('button',{name:'Load',exact:true})
+ await expect(button).toHaveJSProperty('tagName','BUTTON')
+ await expect(source).toHaveJSProperty('tagName','SELECT')
+ // Measure the default state, not the hover/focus state left by the Load click.
+ await expect(button).toBeEnabled()
+ await page.mouse.move(0,0)
+ await button.evaluate(el=>el.blur())
+ for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[table.locator('tbody td span').first(),'base']] as const){
+  await expect(element).toBeVisible()
+  const evidence=await element.evaluate((el,semanticRole)=>{
+   const probe=document.createElement('span')
+   const actual=getComputedStyle(el)
+   probe.style.backgroundColor=actual.getPropertyValue('--api-fill-'+semanticRole+'-default').trim()
+   probe.style.color=actual.getPropertyValue('--api-pen-'+semanticRole+'-default').trim()
+   document.body.appendChild(probe)
+   const expected=getComputedStyle(probe)
+   const result={background:actual.backgroundColor,expectedBackground:expected.backgroundColor,foreground:actual.color,expectedForeground:expected.color}
+   probe.remove();return result
+  },role)
+  expect(evidence.background).not.toBe('rgba(0, 0, 0, 0)')
+  expect(evidence.background).toBe(evidence.expectedBackground)
+  expect(evidence.foreground).toBe(evidence.expectedForeground)
+ }
+})
+
+test('Logging navigation preserves fixture state and shell geometry',async({page},info)=>{
+ await page.setViewportSize({width:1280,height:800})
+ let fixtureReads=0
+ page.on('request',request=>{
+  if(request.method()!=='POST'||!request.url().endsWith('/api/logging/operation'))return
+  const body=request.postDataJSON()
+  if(body?.operation==='records'&&body.input?.limit===100)fixtureReads++
+ })
+ await openReady(page,'/logging',info.project.name)
+ const fixture=page.getByRole('region',{name:'Local synthetic diagnostics'})
+ const status=fixture.getByRole('status')
+ await expect(status).toHaveText(/^completed — \d+ records$/)
+ const source=fixture.getByLabel('Fixture source')
+ // Choose a non-default source: a remount would reset it and issue a new read.
+ await source.selectOption('scheduler')
+ await expect(status).toHaveText(/^completed — \d+ records$/)
+ await expect(fixture.getByRole('button',{name:'Refresh fixture records'})).toBeEnabled()
+ const reads=fixtureReads
+ const initialStatus=await status.textContent()
+ const header=page.getByRole('button',{name:'Appearance'})
+ const auth=page.getByRole('status',{name:'Authentication status'})
+ const panel=page.locator('.logging-panel')
+ const navigation=panel.getByRole('navigation')
+ await expect(page.locator('html')).toHaveCSS('scrollbar-gutter','stable')
+ const geometry=async()=>({
+  headerX:(await header.boundingBox())!.x,
+  authX:(await auth.boundingBox())!.x,
+  navTop:await navigation.evaluate(el=>el.getBoundingClientRect().top+window.scrollY)
+ })
+ const baseline=await geometry()
+ for(const [path,title] of [routes[1],routes[3],routes[4],routes[5],routes[0]]){
+  await navigation.getByRole('link',{name:title,exact:true}).click()
+  await expect(page).toHaveURL('http://127.0.0.1:3107'+path)
+  await expect(panel.getByRole('heading',{name:title,exact:true})).toBeVisible()
+  await expect(panel.locator('pre')).toContainText('"status": "completed"')
+  await expect(source).toHaveValue('scheduler')
+  await expect(status).toHaveText(initialStatus!)
+  expect(fixtureReads).toBe(reads)
+  const current=await geometry()
+  for(const key of ['headerX','authX','navTop'] as const)
+   expect(Math.abs(current[key]-baseline[key]),key+' shifted on '+path).toBeLessThanOrEqual(1)
+ }
 })
