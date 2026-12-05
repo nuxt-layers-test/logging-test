@@ -197,6 +197,10 @@ test('first-party controls, table and badge consume Theme Manager in the actual 
  const button=panel.getByRole('button',{name:'Load',exact:true})
  await expect(button).toHaveJSProperty('tagName','BUTTON')
  await expect(source).toHaveJSProperty('tagName','SELECT')
+ // Measure the default state, not the hover/focus state left by the Load click.
+ await expect(button).toBeEnabled()
+ await page.mouse.move(0,0)
+ await button.evaluate(el=>el.blur())
  for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[table.locator('tbody td span').first(),'base']] as const){
   await expect(element).toBeVisible()
   const evidence=await element.evaluate((el,semanticRole)=>{
