@@ -46,7 +46,7 @@
         </div>
       </header>
       <main id="main-content" class="test-main p-step-md md:p-step-lg">
-        <LoggingFixtureControls v-if="route.path === '/logging' || route.path.startsWith('/logging/')" :key="route.fullPath" />
+        <LoggingFixtureControls v-if="route.path === '/logging' || route.path.startsWith('/logging/')" />
         <NuxtPage />
       </main>
     </div>

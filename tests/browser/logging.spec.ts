@@ -225,3 +225,47 @@ test('first-party controls, table and badge consume Theme Manager in the actual 
   expect(evidence.foreground).toBe(evidence.expectedForeground)
  }
 })
+
+test('Logging navigation preserves fixture state and shell geometry',async({page},info)=>{
+ await page.setViewportSize({width:1280,height:800})
+ let fixtureReads=0
+ page.on('request',request=>{
+  if(request.method()!=='POST'||!request.url().endsWith('/api/logging/operation'))return
+  const body=request.postDataJSON()
+  if(body?.operation==='records'&&body.input?.limit===100)fixtureReads++
+ })
+ await openReady(page,'/logging',info.project.name)
+ const fixture=page.getByRole('region',{name:'Local synthetic diagnostics'})
+ const status=fixture.getByRole('status')
+ await expect(status).toHaveText(/^completed — \d+ records$/)
+ const source=fixture.getByLabel('Fixture source')
+ // Choose a non-default source: a remount would reset it and issue a new read.
+ await source.selectOption('scheduler')
+ await expect(status).toHaveText(/^completed — \d+ records$/)
+ await expect(fixture.getByRole('button',{name:'Refresh fixture records'})).toBeEnabled()
+ const reads=fixtureReads
+ const initialStatus=await status.textContent()
+ const header=page.getByRole('button',{name:'Appearance'})
+ const auth=page.getByRole('status',{name:'Authentication status'})
+ const panel=page.locator('.logging-panel')
+ const navigation=panel.getByRole('navigation')
+ await expect(page.locator('html')).toHaveCSS('scrollbar-gutter','stable')
+ const geometry=async()=>({
+  headerX:(await header.boundingBox())!.x,
+  authX:(await auth.boundingBox())!.x,
+  navTop:await navigation.evaluate(el=>el.getBoundingClientRect().top+window.scrollY)
+ })
+ const baseline=await geometry()
+ for(const [path,title] of [routes[1],routes[3],routes[4],routes[5],routes[0]]){
+  await navigation.getByRole('link',{name:title,exact:true}).click()
+  await expect(page).toHaveURL('http://127.0.0.1:3107'+path)
+  await expect(panel.getByRole('heading',{name:title,exact:true})).toBeVisible()
+  await expect(panel.locator('pre')).toContainText('"status": "completed"')
+  await expect(source).toHaveValue('scheduler')
+  await expect(status).toHaveText(initialStatus!)
+  expect(fixtureReads).toBe(reads)
+  const current=await geometry()
+  for(const key of ['headerX','authX','navTop'] as const)
+   expect(Math.abs(current[key]-baseline[key]),key+' shifted on '+path).toBeLessThanOrEqual(1)
+ }
+})
