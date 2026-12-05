@@ -54,14 +54,14 @@
     "test:postgres": "node --test tests/postgres.test.ts"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#298b284761bc5470d648f902ddbbfb02c62756d2",
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#98a27f74f7d4396289ae2b00cd2173b4cf0c6787",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "nuxt": "4.7.1",
     "vue": "3.5.46",
     "vue-router": "5.6.0",
-    "@nuxt/ui": "^4.0.0",
     "pg": "^8.23.1",
-    "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191"
+    "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
+    "@nuxt-layers/ui": "github:nuxt-layers/ui#888c3cba68156f7332063415a368e0d20ddcf627"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
