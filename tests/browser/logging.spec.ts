@@ -197,14 +197,15 @@ test('first-party controls, table and badge consume Theme Manager in the actual 
  const button=panel.getByRole('button',{name:'Load',exact:true})
  await expect(button).toHaveJSProperty('tagName','BUTTON')
  await expect(source).toHaveJSProperty('tagName','SELECT')
- for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[table.locator('tbody td').filter({has:page.locator('span')}).first().locator('span').first(),'base']] as const){
+ for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[table.locator('tbody td span').first(),'base']] as const){
   await expect(element).toBeVisible()
   const evidence=await element.evaluate((el,semanticRole)=>{
    const probe=document.createElement('span')
-   probe.style.backgroundColor='var(--api-fill-'+semanticRole+'-default)'
-   probe.style.color='var(--api-pen-'+semanticRole+'-default)'
-   el.appendChild(probe)
-   const actual=getComputedStyle(el), expected=getComputedStyle(probe)
+   const actual=getComputedStyle(el)
+   probe.style.backgroundColor=actual.getPropertyValue('--api-fill-'+semanticRole+'-default').trim()
+   probe.style.color=actual.getPropertyValue('--api-pen-'+semanticRole+'-default').trim()
+   document.body.appendChild(probe)
+   const expected=getComputedStyle(probe)
    const result={background:actual.backgroundColor,expectedBackground:expected.backgroundColor,foreground:actual.color,expectedForeground:expected.color}
    probe.remove();return result
   },role)

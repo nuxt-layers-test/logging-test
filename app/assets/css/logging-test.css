@@ -1,2 +1,4 @@
+@reference '@nuxt-layers/theme-manager/presentation.css';
 @import '@nuxt-layers/ui/tailwind.css';
-@source "../../../node_modules/@nuxt-layers/logging/app/components/LoggingAdminPanel.vue";
+@source '../../../node_modules/@nuxt-layers/logging/app/components/LoggingAdminPanel.vue';
+@tailwind utilities;
