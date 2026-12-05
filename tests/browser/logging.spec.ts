@@ -144,9 +144,15 @@ test('scope ABA invalidates delayed record responses',async({page},info)=>{
 test('delivery recovery confirmation is bound to scope and intent',async({page},info)=>{
  await openReady(page,'/logging/delivery',info.project.name)
  const panel=page.locator('.logging-panel')
- await panel.getByLabel('Tenant identifier').fill('fixture-a')
- await expect(panel.getByLabel('Source identifier')).toBeEnabled()
- await panel.getByLabel('Source identifier').selectOption('fixture')
+ // Let the initial automatic read settle before preparing a protected operation.
+ // Its completion deliberately clears confirmation; do not race it with operator input.
+ await expect(panel.locator('pre')).toContainText('"status": "completed"')
+ await expect(panel.getByRole('button',{name:'Load',exact:true})).toBeEnabled()
+ await expect(panel.getByLabel('Tenant identifier')).toHaveValue('fixture-a')
+ const source=panel.getByLabel('Source identifier')
+ await expect(source).toBeEnabled()
+ await source.selectOption('fixture')
+ await expect(source).toHaveValue('fixture')
  await panel.getByLabel('Record identifier').fill('fixture-id')
  await panel.getByLabel('Request identifier').fill('recovery-1')
  await panel.getByLabel('Destination identifier').fill('local')
@@ -154,6 +160,7 @@ test('delivery recovery confirmation is bound to scope and intent',async({page},
  const submit=panel.getByRole('button',{name:'Submit recovery request'})
  await expect(submit).toBeDisabled()
  await panel.getByLabel('I confirm this scoped request').check()
+ await expect(panel.getByLabel('I confirm this scoped request')).toBeChecked()
  await expect(submit).toBeEnabled()
  await panel.getByLabel('Destination identifier').fill('changed')
  await expect(submit).toBeDisabled()
