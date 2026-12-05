@@ -45,17 +45,32 @@ export default defineNitroPlugin(async app=>{
    ...sources.flatMap(({source,codes})=>codes.map(code=>({source,code,purpose:'test',attributes:['latency','attempt','successful'],destinations:['fixture-external']})))
   ],
   policyRevision:'fixture-v1',retentionMs:86400000,
-  capacity:1000,
+  // Shared durable development store: allow repeated acceptance runs without clearing history.
+  capacity:10000,
   approveLifecycle:async()=>({status:'approved',evidenceRef:'fixture-only',preservation:'clear'}),
  })
  app.hooks.hook('close',async()=>{await service.shutdown();closeLogging(app);await pool.end()})
  const started=Date.now()
  const counts:Record<string,number>={}
+ // Exercise the actual published Error Normalisation contract, separately from native synthetic intake.
+ const recentNormalised=(await store.load('fixture-a','authentication',1000)).some(entry=>
+  entry.record.code==='authentication.normalised'&&entry.record.correlation==='normalised-authentication-fixture'&&Date.parse(entry.record.receiptTime)>=started-3600000)
+ if(!recentNormalised){
+  const event=Object.create(null) as Parameters<typeof service.submitNormalised>[0]
+  producers.set(event,{...caller,tenantId:'fixture-a',source:'authentication'})
+  try{
+   const result=normaliseError(new Error('private synthetic challenge payload'),'CHALLENGE_DELAY',normalisedCatalogue,{outcome:'uncertain',correlation:'normalised-authentication-fixture'},{diagnostic:true,correlation:true})
+   const receipt=await service.submitNormalised(event,result.diagnostic,new Date(started).toISOString())
+   counts[receipt.status]=(counts[receipt.status]??0)+1
+   if(receipt.status!=='accepted')throw new Error('Normalised acceptance fixture intake failed: '+receipt.code)
+  }finally{producers.delete(event)}
+ }
+ // Reuse retained bulk diagnostics while they still have at least two hours of visibility.
  for(const {source,count,codes} of sources){
   const recent=new Set<string>()
   for(const tenant of ['fixture-a','fixture-b']){
    const entries=await store.load(tenant,source,1000)
-   if(entries.some(r=>Date.parse(r.record.receiptTime)>=started-3600000))recent.add(tenant)
+   if(entries.some(r=>Date.parse(r.record.receiptTime)>=started-(22*3600000)))recent.add(tenant)
   }
   for(let i=0;i<count;i++){
    if(recent.has(i%5===4?'fixture-b':'fixture-a'))continue
@@ -70,20 +85,8 @@ export default defineNitroPlugin(async app=>{
    })
    producers.delete(event)
    counts[receipt.status]=(counts[receipt.status]??0)+1
+   if(receipt.status!=='accepted')throw new Error('Synthetic acceptance fixture intake failed: '+receipt.code)
   }
- }
- // Exercise the actual published Error Normalisation contract, separately from native synthetic intake.
- const recentNormalised=(await store.load('fixture-a','authentication',1000)).some(entry=>
-  entry.record.code==='authentication.normalised'&&entry.record.correlation==='normalised-authentication-fixture'&&Date.parse(entry.record.receiptTime)>=started-3600000)
- if(!recentNormalised){
-  const event=Object.create(null) as Parameters<typeof service.submitNormalised>[0]
-  producers.set(event,{...caller,tenantId:'fixture-a',source:'authentication'})
-  try{
-   const result=normaliseError(new Error('private synthetic challenge payload'),'CHALLENGE_DELAY',normalisedCatalogue,{outcome:'uncertain',correlation:'normalised-authentication-fixture'},{diagnostic:true,correlation:true})
-   const receipt=await service.submitNormalised(event,result.diagnostic,new Date(started).toISOString())
-   counts[receipt.status]=(counts[receipt.status]??0)+1
-   if(receipt.status!=='accepted')throw new Error('Normalised acceptance fixture intake failed: '+receipt.code)
-  }finally{producers.delete(event)}
  }
  console.info('[logging-test] Synthetic fixture submission outcomes:',counts)
  }catch(error){await pool.end();throw error}
