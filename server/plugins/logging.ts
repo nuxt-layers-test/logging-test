@@ -2,6 +2,7 @@ import { provideLogging,closeLogging } from '@nuxt-layers/logging/nuxt/server'
 import {createPostgresDiagnosticStore} from '@nuxt-layers/logging/postgres'
 import {loggingPool} from '../utils/logging-database'
 import type { Producer, Severity } from '@nuxt-layers/logging'
+import {normaliseError,type Catalogue} from '@nuxt-layers/error-normalisation'
 
 export default defineNitroPlugin(async app=>{
  if(process.env.NODE_ENV==='production')throw new Error('Local acceptance fixture only')
@@ -15,6 +16,9 @@ export default defineNitroPlugin(async app=>{
   {source:'mailer',count:30,codes:['mailer.submit','mailer.delivery']},
   {source:'infrastructure',count:40,codes:['infrastructure.health','infrastructure.connection','infrastructure.capacity']}
  ]
+ const normalisedCatalogue:Catalogue={schemaVersion:1,source:'authentication',revision:'fixture-1',definitions:[
+  {inputCode:'CHALLENGE_DELAY',code:'authentication.normalised',category:'unavailable',messageKey:'authentication.challenge',retry:'conditional',severity:'warning'}
+ ]}
  const severities:Severity[]=['debug','info','warn','error','fatal']
  // Only private, server-created fixture contexts may produce records.
  const producers=new WeakMap<object,Producer>()
@@ -37,6 +41,7 @@ export default defineNitroPlugin(async app=>{
   reconcileDelivery:async()=>({status:'delivered',evidenceRef:'synthetic-fixture-evidence'}),
   rules:[
    {source:'fixture',code:'fixture.ok',purpose:'test',attributes:['latency']},
+   {source:'authentication',code:'authentication.normalised',purpose:'test',attributes:[]},
    ...sources.flatMap(({source,codes})=>codes.map(code=>({source,code,purpose:'test',attributes:['latency','attempt','successful'],destinations:['fixture-external']})))
   ],
   policyRevision:'fixture-v1',retentionMs:86400000,
@@ -66,6 +71,19 @@ export default defineNitroPlugin(async app=>{
    producers.delete(event)
    counts[receipt.status]=(counts[receipt.status]??0)+1
   }
+ }
+ // Exercise the actual published Error Normalisation contract, separately from native synthetic intake.
+ const recentNormalised=(await store.load('fixture-a','authentication',1000)).some(entry=>
+  entry.record.code==='authentication.normalised'&&entry.record.correlation==='normalised-authentication-fixture'&&Date.parse(entry.record.receiptTime)>=started-3600000)
+ if(!recentNormalised){
+  const event=Object.create(null) as Parameters<typeof service.submitNormalised>[0]
+  producers.set(event,{...caller,tenantId:'fixture-a',source:'authentication'})
+  try{
+   const result=normaliseError(new Error('private synthetic challenge payload'),'CHALLENGE_DELAY',normalisedCatalogue,{outcome:'uncertain',correlation:'normalised-authentication-fixture'},{diagnostic:true,correlation:true})
+   const receipt=await service.submitNormalised(event,result.diagnostic,new Date(started).toISOString())
+   counts[receipt.status]=(counts[receipt.status]??0)+1
+   if(receipt.status!=='accepted')throw new Error('Normalised acceptance fixture intake failed: '+receipt.code)
+  }finally{producers.delete(event)}
  }
  console.info('[logging-test] Synthetic fixture submission outcomes:',counts)
  }catch(error){await pool.end();throw error}

@@ -51,3 +51,22 @@ test('recovery HTTP mode is bound to operation and missing records are blocked',
  assert.equal((await (await call('delivery.retry',{...input,target:{...input.target,tenantId:'fixture-b'}})).json()).status,'rejected')
  assert.equal((await call('maintainRetirement',{})).status,400)
 })
+
+test('normalised diagnostics are available only through authorised scoped reads',async()=>{
+ const query={tenantId:'fixture-a',source:'authentication',code:'authentication.normalised',correlation:'normalised-authentication-fixture',from:new Date(Date.now()-7200000).toISOString(),to:new Date(Date.now()+60000).toISOString(),limit:10}
+ const response=await call('records',query)
+ assert.equal(response.status,200)
+ const result=await response.json()
+ assert.equal(result.status,'completed')
+ assert.ok(result.records.length>0)
+ for(const row of result.records){
+  assert.equal(row.code,'authentication.normalised')
+  assert.equal(row.severity,'warn')
+  assert.equal(row.correlation,'normalised-authentication-fixture')
+  assert.equal(row.tenantId,'fixture-a')
+  for(const field of ['raw','messageKey','retry','outcome','cause','revision'])assert.equal(Object.hasOwn(row,field),false)
+ }
+ assert.equal(JSON.stringify(result).includes('private synthetic challenge payload'),false)
+ assert.equal((await (await call('records',{...query,tenantId:'fixture-b'})).json()).status,'rejected')
+ assert.equal((await call('submitNormalised',{})).status,400)
+})
