@@ -284,7 +284,7 @@ test('Logging presentation adapts to available width and distinguishes confirmed
  await expect(panel.getByRole('table',{name:'Diagnostic records'})).toBeVisible()
  await expect(code).toBeVisible()
  await expect(navigation.getByRole('link',{name:'Diagnostic records'})).toHaveAttribute('aria-current','page')
- for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]){
+ for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]] as const){
   await page.setViewportSize({width,height})
   await expect(navigation.getByRole('link')).toHaveCount(5)
   for(const target of [...await navigation.getByRole('link').all(),code,load]){
