@@ -208,7 +208,11 @@ test('first-party controls, table and badge consume Theme Manager in the actual 
  await expect(button).toBeEnabled()
  await page.mouse.move(0,0)
  await button.evaluate(el=>el.blur())
- for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[table.locator('tbody td span').first(),'base']] as const){
+ const badge=table.locator('tbody td span').first()
+ const badgeRoles:Record<string,string>={Debug:'base',Information:'info',Warning:'warning',Error:'error',Fatal:'error'}
+ const badgeRole=badgeRoles[(await badge.textContent())?.trim()??'']
+ expect(badgeRole).toBeTruthy()
+ for(const [element,role] of [[button,'primary'],[source,'input'],[table,'base'],[badge,badgeRole]] as const){
   await expect(element).toBeVisible()
   const evidence=await element.evaluate((el,semanticRole)=>{
    const probe=document.createElement('span')
@@ -268,4 +272,33 @@ test('Logging navigation preserves fixture state and shell geometry',async({page
   for(const key of ['headerX','authX','navTop'] as const)
    expect(Math.abs(current[key]-baseline[key]),key+' shifted on '+path).toBeLessThanOrEqual(1)
  }
+})
+
+
+test('Logging presentation adapts to available width and distinguishes confirmed empty results',async({page},info)=>{
+ await openReady(page,'/logging/records',info.project.name)
+ const panel=page.locator('.logging-panel')
+ const navigation=panel.getByRole('navigation',{name:'Logging navigation'})
+ const code=panel.getByRole('searchbox',{name:'Diagnostic code'})
+ const load=panel.getByRole('button',{name:'Load',exact:true})
+ await expect(panel.getByRole('table',{name:'Diagnostic records'})).toBeVisible()
+ await expect(code).toBeVisible()
+ await expect(navigation.getByRole('link',{name:'Diagnostic records'})).toHaveAttribute('aria-current','page')
+ for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]){
+  await page.setViewportSize({width,height})
+  await expect(navigation.getByRole('link')).toHaveCount(5)
+  for(const target of [...await navigation.getByRole('link').all(),code,load]){
+   const box=await target.boundingBox()
+   expect(box&&box.width>=44&&box.height>=44).toBeTruthy()
+  }
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+ }
+ await panel.evaluate(el=>{(el as HTMLElement).style.maxWidth='390px'})
+ await expect.poll(()=>panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+ await panel.getByRole('searchbox',{name:'Correlation identifier'}).fill('presentation-empty-fixture-6dec2026')
+ await load.click()
+ await expect(panel.getByText('No matching diagnostic records.',{exact:true})).toBeVisible()
+ await expect(panel.getByRole('table',{name:'Diagnostic records'})).toHaveCount(0)
+ await panel.getByRole('searchbox',{name:'Correlation identifier'}).clear()
+ await expect(panel.getByText('No matching diagnostic records.',{exact:true})).toHaveCount(0)
 })
