@@ -9,7 +9,7 @@ test('HTTP origin and scoped authorisation',async()=>{
  assert.equal((await call('records',q,{origin:'https://invalid.example'})).status,403)
  assert.equal((await call('hostHealth',q)).status,400)
  const denied=await call('records',q,{'x-fixture-deny':'1'})
- assert.equal((await denied.json()).status,'rejected')
+ assert.equal(denied.status,401)
  const other=await call('records',{...q,tenantId:'fixture-b'})
  assert.equal((await other.json()).status,'rejected')
  const ok=await call('records',q)
@@ -24,7 +24,7 @@ test('protected operations reject anonymous and foreign scope',async()=>{
   const response=await fetch(base+'/api/logging/operation',{method:'POST',headers:{origin:base,'content-type':'application/json','x-logging-request':'1'},body:JSON.stringify({operation,input:target,requestId:'req'})})
   assert.equal((await response.json()).status,'rejected')
  }
- assert.equal((await (await call('policy',{tenantId:'fixture-a',source:'fixture'},{'x-fixture-deny':'1'})).json()).status,'rejected')
+ assert.equal((await call('policy',{tenantId:'fixture-a',source:'fixture'},{'x-fixture-deny':'1'})).status,401)
 })
 test('HTTP rejects missing request marker and malformed JSON',async()=>{
  const headers={origin:base,'content-type':'application/json'}
@@ -47,7 +47,7 @@ test('recovery HTTP mode is bound to operation and missing records are blocked',
  const input={target:{tenantId:'fixture-a',source:'fixture',id:'record'},destination:'local',requestId:'recover-1',mode:'retry'}
  assert.equal((await call('delivery.reconcile',input)).status,400)
  assert.equal((await (await call('delivery.retry',input)).json()).status,'blocked')
- assert.equal((await (await call('delivery.retry',input,{'x-fixture-deny':'1'})).json()).status,'rejected')
+ assert.equal((await call('delivery.retry',input,{'x-fixture-deny':'1'})).status,401)
  assert.equal((await (await call('delivery.retry',{...input,target:{...input.target,tenantId:'fixture-b'}})).json()).status,'rejected')
  assert.equal((await call('maintainRetirement',{})).status,400)
 })

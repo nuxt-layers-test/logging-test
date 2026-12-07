@@ -1,3 +1,7 @@
 # Build scripts required by approved dependencies.
 allowBuilds:
   esbuild: true
+
+overrides:
+  vite: 8.4.1
+  nitropack: 2.14.0
