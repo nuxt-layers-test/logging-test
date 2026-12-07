@@ -30,7 +30,12 @@ export default defineNitroPlugin(async app=>{
   diagnosticStore:store,
   resolveCaller:async e=>e.node.req.headers['x-fixture-deny']==='1'?null:caller,
   resolveProducer:async e=>producers.get(e)??null,
-  decide:async()=>({allowed:true,reason:'local-test-only'}),
+  decide:async(subject,action,resource)=>{
+   const declared=resource.source==='fixture'||sources.some(entry=>entry.source===resource.source)
+   const scoped=declared&&resource.tenantId===subject.tenantId&&subject.subjectId===caller.subjectId
+   const allowed=scoped&&(action==='logging.submit'||subject.tenantId===caller.tenantId)
+   return {allowed,reason:allowed?'local-fixture-scoped':'denied'}
+  },
   now:()=>({instant:new Date().toISOString(),quality:'verified'}),
   localSink:{write:async()=> 'delivered'},
   externalSinks:[{id:'fixture-external',maxAttempts:1,sink:{write:async record=>{
