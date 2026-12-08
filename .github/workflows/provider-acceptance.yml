@@ -1,0 +1,56 @@
+name: Real provider acceptance
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  provider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Canonical Infrastructure PostgreSQL base; Logging requires no optional extensions.
+        image: postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+        env:
+          POSTGRES_PASSWORD: isolated-ci-bootstrap-only
+          POSTGRES_DB: nuxt_layers
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nuxt_layers"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Provision disposable owner using canonical Infrastructure SQL
+        shell: bash
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          curl -fsSL 'https://raw.githubusercontent.com/nuxt-layers/infrastructure/a9880ab61645ab94cede440d645ad0b8c990581a/postgres/provision/owner.sql' -o "$RUNNER_TEMP/owner.sql"
+          docker exec -i "$PG_CONTAINER" psql -U postgres -d nuxt_layers -v owner_schema=logging -v migration_role=nl_logging_migration -v runtime_role=nl_logging_runtime -v diagnostic_role=nl_logging_diagnostic -f - < "$RUNNER_TEMP/owner.sql"
+          export LOCALAPPDATA="$RUNNER_TEMP/isolated-desktop-descriptors"
+          printf 'LOCALAPPDATA=%s\n' "$LOCALAPPDATA" >> "$GITHUB_ENV"
+          umask 077
+          mkdir -p "$LOCALAPPDATA/NuxtLayers/development/owners/logging"
+          for role in runtime migration; do
+            secret="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))')"
+            echo "::add-mask::$secret"
+            docker exec "$PG_CONTAINER" psql -U postgres -d nuxt_layers -v ON_ERROR_STOP=1 -c "ALTER ROLE nl_logging_${role} LOGIN PASSWORD '${secret}'"
+            ROLE="$role" SECRET="$secret" node -e 'const fs=require("node:fs");const role=process.env.ROLE;fs.writeFileSync(process.env.LOCALAPPDATA+"/NuxtLayers/development/owners/logging/"+role+".json",JSON.stringify({schema:"logging",host:"127.0.0.1",port:5432,database:"nuxt_layers",user:"nl_logging_"+role,password:process.env.SECRET}),{mode:0o600})'
+          done
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm install --frozen-lockfile
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm exec playwright install --with-deps chromium --only-shell
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:acceptance

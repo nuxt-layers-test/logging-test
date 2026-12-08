@@ -265,7 +265,7 @@ test('Logging navigation preserves host shell state without a duplicate diagnost
   await expect(panel.getByRole('heading',{name:title,exact:true})).toBeVisible()
   await expect(panel.locator('pre')).toContainText('"status": "completed"')
   await expect(page.getByRole('button',{name:'Expand sidebar'})).toBeVisible()
-  await expect.poll(()=>header.evaluate(el=>Math.abs(el.getBoundingClientRect().x-x))).toBeLessThanOrEqual(1)
+  await expect.poll(()=>header.evaluate((el,baseline)=>Math.abs(el.getBoundingClientRect().x-baseline),x)).toBeLessThanOrEqual(1)
  }
 })
 
