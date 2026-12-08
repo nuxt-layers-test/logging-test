@@ -14,6 +14,15 @@ const run=async(args,env)=>await wait(start(args,env))
 async function responds(){
  try{await fetch(base,{signal:AbortSignal.timeout(1500)});return true}catch{return false}
 }
+async function readyService(){
+ try{
+  const response=await fetch(base+'/api/logging/operation',{
+   method:'POST',headers:{origin:base,'content-type':'application/json','x-logging-request':'1'},
+   body:JSON.stringify({operation:'sources',input:{tenantId:'fixture-a'}}),signal:AbortSignal.timeout(3000),
+  })
+  return response.ok&&(await response.json()).status==='completed'
+ }catch{return false}
+}
 async function withHost(mode,checks){
  if(await responds())throw Error('Stop the existing independent host on port 3107')
  const child=start(['run','dev'],{LOGGING_TEST_MODE:mode})
@@ -21,7 +30,7 @@ async function withHost(mode,checks){
   let ready=false
   for(let i=0;i<120;i++){
    if(child.exitCode!==null||child.signalCode!==null)throw Error('Development server exited')
-   if(await responds()){ready=true;break}
+   if(await readyService()){ready=true;break}
    await delay(500)
   }
   if(!ready)throw Error('Development server did not become ready')
