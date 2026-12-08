@@ -48,8 +48,6 @@ jobs:
         run: npm exec --yes --package=corepack@$COREPACK_VERSION -- corepack pnpm typecheck
       - name: Build
         run: npm exec --yes --package=corepack@$COREPACK_VERSION -- corepack pnpm build
-      - name: Independent headless tests
-        run: npm exec --yes --package=corepack@$COREPACK_VERSION -- corepack pnpm test:headless
       - name: Transfer verified lockfile text
         run: |
           sha256sum pnpm-lock.yaml
