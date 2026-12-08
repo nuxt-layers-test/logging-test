@@ -1,0 +1,39 @@
+import {spawn,spawnSync} from 'node:child_process'
+import {setTimeout as delay} from 'node:timers/promises'
+const pnpm=process.env.npm_execpath
+if(!pnpm)throw Error('Invoke using pnpm test:acceptance')
+const base='http://127.0.0.1:3107'
+const start=(args,env={})=>spawn(process.execPath,[pnpm,...args],{stdio:'inherit',env:{...process.env,PLAYWRIGHT_BROWSERS_PATH:'0',...env},detached:process.platform!=='win32'})
+const wait=child=>new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',(code,signal)=>code===0&&!signal?resolve():reject(Error('Command failed: '+code+' '+signal)))})
+const run=async(args,env)=>await wait(start(args,env))
+async function responds(){
+ try{await fetch(base,{signal:AbortSignal.timeout(1500)});return true}catch{return false}
+}
+async function withHost(mode,checks){
+ if(await responds())throw Error('Stop the existing independent host on port 3107')
+ const child=start(['run','dev'],{LOGGING_TEST_MODE:mode})
+ try{
+  let ready=false
+  for(let i=0;i<120;i++){
+   if(child.exitCode!==null||child.signalCode!==null)throw Error('Development server exited')
+   if(await responds()){ready=true;break}
+   await delay(500)
+  }
+  if(!ready)throw Error('Development server did not become ready')
+  for(const check of checks)await run(['run',check],{LOGGING_TEST_MODE:mode})
+ }finally{
+  if(child.exitCode===null&&child.signalCode===null){
+   if(process.platform==='win32')spawnSync('taskkill',['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'})
+   else try{process.kill(-child.pid,'SIGTERM')}catch{}
+  }
+  for(let i=0;i<40&&await responds();i++)await delay(250)
+  if(await responds())throw Error('Acceptance host did not stop')
+ }
+}
+if(await responds())throw Error('Stop the existing independent host before acceptance')
+await run(['run','db:migrate'])
+await run(['run','test:postgres'])
+await run(['run','fixture:seed'])
+await withHost('gui',['test:http','test:browser'])
+await withHost('api-only',['test:presentation-mode'])
+await withHost('remapped',['test:presentation-mode'])
