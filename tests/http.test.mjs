@@ -91,3 +91,25 @@ test('fixture principals have independent bounded admission; unknown fixture ide
  const foreign=await call('sources',{tenantId:'fixture-b'})
  assert.deepEqual(await foreign.json(),{status:'rejected',sources:[]})
 })
+
+
+test('independently authenticated server producer HTTP intake persists real scoped records',async()=>{
+ const input={version:1,code:'fixture.ok',severity:'info',occurrenceTime:new Date().toISOString(),correlation:'http-producer-'+crypto.randomUUID(),attributes:{latency:2}}
+ const submit=(body,extra={})=>fetch(base+'/api/logging/diagnostic',{method:'POST',headers:{'content-type':'application/json','x-logging-request':'1',...extra},body:JSON.stringify(body)})
+ const credential={authorization:'Bearer logging-test-server-fixture'}
+ assert.equal((await submit(input)).status,401)
+ assert.equal((await submit(input, {authorization:'Bearer invalid'})).status,401)
+ assert.equal((await submit(input,{...credential,origin:base})).status,403)
+ assert.equal((await submit(input,{...credential,'sec-fetch-site':'same-origin'})).status,403)
+ assert.equal((await (await submit({...input,tenantId:'fixture-b'},credential)).json()).status,'rejected')
+ const accepted=await submit(input,credential)
+ assert.equal(accepted.status,200)
+ const receipt=await accepted.json()
+ assert.equal(receipt.status,'accepted')
+ const query={tenantId:'fixture-a',source:'fixture',from:input.occurrenceTime,to:new Date().toISOString(),id:receipt.id,limit:10}
+ const result=await (await call('records',query)).json()
+ assert.equal(result.status,'completed')
+ assert.equal(result.records[0]?.id,receipt.id)
+ assert.equal(result.records[0]?.correlation,input.correlation)
+ assert.equal((await (await call('records',{...query,tenantId:'fixture-b'})).json()).status,'rejected')
+})

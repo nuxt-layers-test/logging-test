@@ -81,3 +81,26 @@ test('published Error Normalisation projection survives Logging recomposition on
   await pool.end()
  }
 })
+
+
+test('real PostgreSQL accepts a bounded concurrent burst through the published producer port',async()=>{
+ const pool=loggingPool(),tenantId='burst-'+randomUUID(),source='acceptance.burst'
+ let service:Awaited<ReturnType<typeof createPostgresLogging<string>>>|undefined
+ try{
+  service=await createPostgresLogging<string>(pool,{
+   resolveCaller:async subjectId=>({tenantId,subjectId,assurance:null}),resolveProducer:async()=>null,
+   decide:async(caller,action,resource)=>({allowed:caller.subjectId==='producer'&&resource.tenantId===tenantId&&resource.source===source&&['logging.submit','logging.read'].includes(action),reason:'isolated fixture'}),
+   now:()=>({instant:new Date().toISOString(),quality:'unknown'}),rules:[{source,code:'burst.ok',purpose:'test',attributes:['sequence']}],
+   policyRevision:'burst-v1',retentionMs:86400000,capacity:10000,pendingCapacity:16,pendingTimeoutMs:10000,
+  })
+  const publisher=service.bindProducer(source,async subjectId=>({tenantId,subjectId,assurance:null,source}))
+  const from=new Date().toISOString()
+  const receipts=await Promise.all(Array.from({length:8},(_,sequence)=>publisher.submit('producer',{version:1,code:'burst.ok',severity:'info',occurrenceTime:from,attributes:{sequence}})))
+  assert.ok(receipts.every(receipt=>receipt.status==='accepted'))
+  assert.equal(new Set(receipts.map(receipt=>receipt.id)).size,8)
+  const result=await service.readDiagnostics('producer',{tenantId,source,from,to:new Date().toISOString(),limit:20})
+  assert.equal(result.status,'completed')
+  assert.equal(result.records.length,8)
+  assert.deepEqual(result.records.map(r=>r.attributes.sequence).sort(),[0,1,2,3,4,5,6,7])
+ }finally{await service?.shutdown();await pool.end()}
+})

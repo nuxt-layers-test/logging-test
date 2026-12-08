@@ -41,7 +41,8 @@
   },
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "node scripts/seed-logging.ts && nuxt dev",
+    "test:presentation-mode": "node --test tests/presentation-mode.test.mjs",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
@@ -58,7 +59,7 @@
     "check:layout": "development-tools architecture layout"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#b77dd72861bb79fe6776d114486479089133386a",
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#ce77d6f2093e730cf0cb3973aca6f9242f923ecf",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "nuxt": "4.7.1",
     "vue": "3.5.47",

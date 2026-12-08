@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useLoggingClient } from '@nuxt-layers/logging/nuxt/client'
+const client=useLoggingClient()
 const sources=['authentication','authorisation','identity','scheduler','storage','mailer','infrastructure']
 const source=ref('authentication')
 const records=ref<{id:string;code:string;severity:string;receiptTime:string;correlation?:string}[]>([])
@@ -10,9 +12,7 @@ async function load(){
  busy.value=true;records.value=[];status.value=''
  try{
   const now=Date.now()
-  const result=await $fetch<{status:string;records?:typeof records.value}>('/api/logging/operation',{
-   method:'POST',headers:{'x-logging-request':'1'},body:{operation:'records',input:{tenantId:'fixture-a',source:source.value,from:new Date(now-86400000).toISOString(),to:new Date(now).toISOString(),limit:100}}
-  })
+  const result=await client.request({operation:'records',input:{tenantId:'fixture-a',source:source.value,from:new Date(now-86400000).toISOString(),to:new Date(now).toISOString(),limit:100}})
   if(current===generation){status.value=result.status;records.value=result.records??[]}
  }catch{if(current===generation)status.value='Request failed'}
  finally{if(current===generation)busy.value=false}
