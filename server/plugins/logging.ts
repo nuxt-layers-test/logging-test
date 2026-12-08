@@ -1,4 +1,4 @@
-import { provideLogging,closeLogging } from '@nuxt-layers/logging/nuxt/server'
+import { composePostgresLogging } from '@nuxt-layers/logging/nuxt/server'
 import {createPostgresDiagnosticStore} from '@nuxt-layers/logging/postgres'
 import {loggingPool} from '../utils/logging-database'
 import type { Producer, Severity } from '@nuxt-layers/logging'
@@ -20,16 +20,13 @@ export default defineNitroPlugin(async app=>{
   {inputCode:'CHALLENGE_DELAY',code:'authentication.normalised',category:'unavailable',messageKey:'authentication.challenge',retry:'conditional',severity:'warning'}
  ]}
  const severities:Severity[]=['debug','info','warn','error','fatal']
- // Only private, server-created fixture contexts may produce records.
- const producers=new WeakMap<object,Producer>()
  const pool=loggingPool()
  try {
  const store=await createPostgresDiagnosticStore(pool)
  const attempts=new Set<string>()
- const service=provideLogging(app,{
-  diagnosticStore:store,
+ const service=await composePostgresLogging(app,pool,{
   resolveCaller:async e=>e.node.req.headers['x-fixture-deny']==='1'?null:caller,
-  resolveProducer:async e=>producers.get(e)??null,
+  resolveProducer:async()=>null,
   decide:async(subject,action,resource)=>{
    const declared=resource.source==='fixture'||sources.some(entry=>entry.source===resource.source)
    const scoped=declared&&resource.tenantId===subject.tenantId&&subject.subjectId===caller.subjectId
@@ -37,7 +34,6 @@ export default defineNitroPlugin(async app=>{
    return {allowed,reason:allowed?'local-fixture-scoped':'denied'}
   },
   now:()=>({instant:new Date().toISOString(),quality:'verified'}),
-  localSink:{write:async()=> 'delivered'},
   externalSinks:[{id:'fixture-external',maxAttempts:1,sink:{write:async record=>{
    if(record.severity==='error'&&!attempts.has(record.id)){attempts.add(record.id);return 'refused'}
    if(record.severity==='fatal')return 'uncertain'
@@ -54,24 +50,26 @@ export default defineNitroPlugin(async app=>{
   capacity:10000,
   approveLifecycle:async()=>({status:'approved',evidenceRef:'fixture-only',preservation:'clear'}),
  })
- app.hooks.hook('close',async()=>{await service.shutdown();closeLogging(app);await pool.end()})
+ app.hooks.hook('close', async()=>{await pool.end()})
+ // Fixture contexts are generated entirely on the server, not taken from requests.
+ const bind=(source:string)=>service.bindProducer(source,async(tenantId:'fixture-a'|'fixture-b'):Promise<Producer>=>({...caller,tenantId,source}))
  const started=Date.now()
  const counts:Record<string,number>={}
  // Exercise the actual published Error Normalisation contract, separately from native synthetic intake.
  const recentNormalised=(await store.load('fixture-a','authentication',1000)).some(entry=>
   entry.record.code==='authentication.normalised'&&entry.record.correlation==='normalised-authentication-fixture'&&Date.parse(entry.record.receiptTime)>=started-3600000)
  if(!recentNormalised){
-  const event=Object.create(null) as Parameters<typeof service.submitNormalised>[0]
-  producers.set(event,{...caller,tenantId:'fixture-a',source:'authentication'})
-  try{
+  const publisher=bind('authentication')
+  {
    const result=normaliseError(new Error('private synthetic challenge payload'),'CHALLENGE_DELAY',normalisedCatalogue,{outcome:'uncertain',correlation:'normalised-authentication-fixture'},{diagnostic:true,correlation:true})
-   const receipt=await service.submitNormalised(event,result.diagnostic,new Date(started).toISOString())
+   const receipt=await publisher.submitNormalised('fixture-a',result.diagnostic,new Date(started).toISOString())
    counts[receipt.status]=(counts[receipt.status]??0)+1
    if(receipt.status!=='accepted')throw new Error('Normalised acceptance fixture intake failed: '+receipt.code)
-  }finally{producers.delete(event)}
+  }
  }
  // Reuse retained bulk diagnostics while they still have at least two hours of visibility.
  for(const {source,count,codes} of sources){
+  const publisher=bind(source)
   const recent=new Set<string>()
   for(const tenant of ['fixture-a','fixture-b']){
    const entries=await store.load(tenant,source,1000)
@@ -79,16 +77,12 @@ export default defineNitroPlugin(async app=>{
   }
   for(let i=0;i<count;i++){
    if(recent.has(i%5===4?'fixture-b':'fixture-a'))continue
-   // The synthetic execution context is never passed to an HTTP handler.
-   const event=Object.create(null) as Parameters<typeof service.submit>[0]
-   producers.set(event,{...caller,tenantId:i%5===4?'fixture-b':'fixture-a',source})
-   const receipt=await service.submit(event,{
+   const receipt=await publisher.submit(i%5===4?'fixture-b':'fixture-a',{
     version:1,code:codes[i%codes.length]!,severity:severities[Math.floor(i/5+i)%severities.length]!,
     occurrenceTime:new Date(started-(count-i)*60000).toISOString(),
     correlation:source+'-sample-'+String(Math.floor(i/3)+1).padStart(3,'0'),
     attributes:{latency:10+i*17,attempt:i%3+1,successful:i%5<3}
    })
-   producers.delete(event)
    counts[receipt.status]=(counts[receipt.status]??0)+1
    if(receipt.status!=='accepted')throw new Error('Synthetic acceptance fixture intake failed: '+receipt.code)
   }

@@ -1,9 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {createLogging} from '@nuxt-layers/logging'
 import {normaliseError, type Catalogue} from '@nuxt-layers/error-normalisation'
-import {createPostgresDiagnosticStore} from '@nuxt-layers/logging/postgres'
+import {createPostgresDiagnosticStore,createPostgresLogging,migrateLogging} from '@nuxt-layers/logging/postgres'
 import {loggingPool} from '../server/utils/logging-database.ts'
 test('real provider persists diagnostic and lifecycle marker across adapter recreation',async()=>{
  const pool=loggingPool()
@@ -38,13 +37,11 @@ test('published Error Normalisation projection survives Logging recomposition on
  const normalised=normaliseError(raw,'PROVIDER_DELAY',catalogue,{outcome:'uncertain',correlation:'opaque-acceptance'},{diagnostic:true,correlation:true})
  const stamp=new Date().toISOString()
  type Event='producer'|'reader'|'outsider'
- const compose=async()=>createLogging<Event>({
+ const compose=async()=>createPostgresLogging<Event>(pool,{
   resolveCaller:async event=>event==='producer'?null:{tenantId:event==='reader'?tenantId:'other-'+tenantId,subjectId:'reader',assurance:null},
   resolveProducer:async event=>event==='producer'?{tenantId,source,subjectId:'producer',assurance:null}:null,
   decide:async(caller,action,resource)=>({allowed:resource.tenantId===caller.tenantId&&resource.source===source&&((action==='logging.submit'&&caller.subjectId==='producer')||(action==='logging.read'&&caller.subjectId==='reader')),reason:'isolated acceptance'}),
   now:()=>({instant:new Date().toISOString(),quality:'unknown'}),
-  diagnosticStore:await createPostgresDiagnosticStore(pool),
-  localSink:{write:async()=> 'delivered'},
   rules:[{source,code:'provider.delay',attributes:[],purpose:'diagnostics'}],
   policyRevision:'acceptance-1',capacity:10000,retentionMs:86400000,
  })
@@ -54,7 +51,8 @@ test('published Error Normalisation projection survives Logging recomposition on
   assert.equal((await service.submitNormalised('reader',normalised.diagnostic,stamp)).code,'LOG_DENIED')
   assert.equal((await service.submitNormalised('producer',{...normalised.diagnostic,source:'different-source'},stamp)).code,'LOG_INVALID')
   assert.equal((await service.submitNormalised('producer',normalised,stamp)).code,'LOG_INVALID')
-  const receipt=await service.submitNormalised('producer',normalised.diagnostic,stamp)
+  const publisher=service.bindProducer(source,async (event:Event)=>event==='producer'?{tenantId,source,subjectId:'producer',assurance:null}:null)
+  const receipt=await publisher.submitNormalised('producer',normalised.diagnostic,stamp)
   assert.equal(receipt.status,'accepted')
   assert.ok(receipt.id)
   assert.equal((await service.shutdown()).status,'completed')
@@ -76,6 +74,7 @@ test('published Error Normalisation projection survives Logging recomposition on
   assert.equal(JSON.stringify(record).includes('private provider payload'),false)
   for(const field of ['revision','outcome','retry','messageKey','cause','raw'])assert.equal(Object.hasOwn(record,field),false)
   assert.equal((await service.readDiagnostics('outsider',query)).status,'rejected')
+  assert.equal((await migrateLogging(pool).then(()=>null, e=>e.message)), 'LOG_DATABASE_INCOMPATIBLE')
   assert.equal(normalised.diagnostic.outcome,'uncertain')
  }finally{
   await service?.shutdown()

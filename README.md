@@ -41,3 +41,8 @@ pnpm dev
 ```
 
 The lockfile must be regenerated and committed before frozen-lockfile acceptance. This candidate exercises an immutable Logging compliance revision before acceptance; reconcile to accepted master after owner approval. The synthetic fixture Clock and sink evidence are test-only, not operational evidence. Navigate to `http://127.0.0.1:3107/logging`, choose tenant `fixture-a` and source `authentication`, and select a time interval covering startup. The server seeds sanitised diagnostics through the public intake contract, including explicit refusals at the synthetic remote sink. The sink is test-only, not external provider evidence. Restart retains PostgreSQL data. This is a local acceptance application, not a production deployment.
+
+
+### Additive contract acceptance
+
+The actual PostgreSQL normalised intake test uses the published createPostgresLogging and source-bound publisher APIs, retains the same persisted read/recomposition and isolation assertions, and verifies that the runtime role cannot invoke migrations. The Nuxt fixture uses the owned composition and migration helpers; synthetic records and simulated external acknowledgements remain explicitly fixture-only. No host i18n shim is required. Stop this fixture host before starting application-test-template because both use the same provisioned Logging store.

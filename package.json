@@ -58,7 +58,7 @@
     "check:layout": "development-tools architecture layout"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#2c670ee4576a3cdbf5f308834a4c5844433fda4c",
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#b77dd72861bb79fe6776d114486479089133386a",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "nuxt": "4.7.1",
     "vue": "3.5.47",
