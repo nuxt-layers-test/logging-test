@@ -93,7 +93,7 @@ test('real PostgreSQL accepts a bounded concurrent burst through the published p
    now:()=>({instant:new Date().toISOString(),quality:'unknown'}),rules:[{source,code:'burst.ok',purpose:'test',attributes:['sequence']}],
    policyRevision:'burst-v1',retentionMs:86400000,capacity:10000,pendingCapacity:16,pendingTimeoutMs:10000,
   })
-  const publisher=service.bindProducer(source,async subjectId=>({tenantId,subjectId,assurance:null,source}))
+  const publisher=service.bindProducer<string>(source,async subjectId=>({tenantId,subjectId,assurance:null,source}))
   const from=new Date().toISOString()
   const receipts=await Promise.all(Array.from({length:8},(_,sequence)=>publisher.submit('producer',{version:1,code:'burst.ok',severity:'info',occurrenceTime:from,attributes:{sequence}})))
   assert.ok(receipts.every(receipt=>receipt.status==='accepted'))
