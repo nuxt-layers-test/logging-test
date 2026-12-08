@@ -7,6 +7,12 @@ import {normaliseError,type Catalogue} from '@nuxt-layers/error-normalisation'
 export default defineNitroPlugin(async app=>{
  if(process.env.NODE_ENV==='production')throw new Error('Local acceptance fixture only')
  const caller={tenantId:'fixture-a',subjectId:'fixture-operator',assurance:null,source:'fixture'}
+ // Explicitly bounded, synthetic local acceptance principals. Separate independent
+ // browser projects and the HTTP rate probe without weakening Logging's admission policy.
+ const readers=new Map([
+  ['light','fixture-browser-light'],['dark','fixture-browser-dark'],['rate-probe','fixture-rate-probe'],
+ ])
+ const permittedSubjects=new Set([caller.subjectId,...readers.values()])
  const sources=[
   {source:'authentication',count:40,codes:['authentication.signin','authentication.challenge','authentication.session']},
   {source:'authorisation',count:30,codes:['authorisation.decision','authorisation.policy']},
@@ -25,11 +31,17 @@ export default defineNitroPlugin(async app=>{
  const store=await createPostgresDiagnosticStore(pool)
  const attempts=new Set<string>()
  const service=await composePostgresLogging(app,pool,{
-  resolveCaller:async e=>e.node.req.headers['x-fixture-deny']==='1'?null:caller,
+  resolveCaller:async e=>{
+   if(e.node.req.headers['x-fixture-deny']==='1')return null
+   const reader=e.node.req.headers['x-logging-fixture-reader']
+   if(reader===undefined)return caller
+   const subjectId=typeof reader==='string'?readers.get(reader):undefined
+   return subjectId?{...caller,subjectId}:null
+  },
   resolveProducer:async()=>null,
   decide:async(subject,action,resource)=>{
    const declared=resource.source==='fixture'||sources.some(entry=>entry.source===resource.source)
-   const scoped=declared&&resource.tenantId===subject.tenantId&&subject.subjectId===caller.subjectId
+   const scoped=declared&&resource.tenantId===subject.tenantId&&subject.subjectId!==null&&permittedSubjects.has(subject.subjectId)
    const allowed=scoped&&(action==='logging.submit'||subject.tenantId===caller.tenantId)
    return {allowed,reason:allowed?'local-fixture-scoped':'denied'}
   },

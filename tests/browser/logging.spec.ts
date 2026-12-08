@@ -1,5 +1,21 @@
-import {test,expect} from '@playwright/test'
+import {test as base,expect} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+
+// Surface transport admission failures explicitly instead of timing out on a missing table.
+const test=base.extend<{admissionEvidence:void}>({
+ admissionEvidence:[async({page},use)=>{
+  const throttled:string[]=[]
+  const observe=(response:import('@playwright/test').Response)=>{
+   if(response.url().endsWith('/api/logging/operation')&&response.status()===429)
+    throttled.push(response.request().postDataJSON()?.operation??'unknown')
+  }
+  page.on('response',observe)
+  try{await use()}finally{
+   page.off('response',observe)
+   expect(throttled,'Unexpected Logging HTTP rate admission refusal').toEqual([])
+  }
+ },{auto:true}]
+})
 const routes=[
  ['/logging','Logging overview'],
  ['/logging/records','Diagnostic records'],

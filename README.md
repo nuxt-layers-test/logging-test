@@ -46,3 +46,7 @@ The lockfile must be regenerated and committed before frozen-lockfile acceptance
 ### Additive contract acceptance
 
 The actual PostgreSQL normalised intake test uses the published createPostgresLogging and source-bound publisher APIs, retains the same persisted read/recomposition and isolation assertions, and verifies that the runtime role cannot invoke migrations. The Nuxt fixture uses the owned composition and migration helpers; synthetic records and simulated external acknowledgements remain explicitly fixture-only. No host i18n shim is required. Stop this fixture host before starting application-test-template because both use the same provisioned Logging store.
+
+### Independent browser admission
+
+Start the loopback fixture afresh before a complete acceptance run. HTTP tests use the default synthetic fixture operator; light and dark browser projects use separate explicitly allowlisted synthetic fixture principals with the same tenant and permissions. The reserved HTTP rate-probe principal verifies that Logging's unchanged per-principal limit returns 429 while the default operator remains admitted. Unrecognised fixture selectors are refused. Browser tests explicitly fail on unexpected 429 responses. These identities are development-only fixture inputs, not real authentication, and must never be used in an operational host. No Logging admission limit or production authorisation policy is relaxed.

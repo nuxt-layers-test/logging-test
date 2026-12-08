@@ -70,3 +70,24 @@ test('normalised diagnostics are available only through authorised scoped reads'
  assert.equal((await (await call('records',{...query,tenantId:'fixture-b'})).json()).status,'rejected')
  assert.equal((await call('submitNormalised',{})).status,400)
 })
+
+
+test('fixture principals have independent bounded admission; unknown fixture identity fails closed',async()=>{
+ assert.equal((await call('sources',{tenantId:'fixture-a'},{'x-logging-fixture-reader':'unregistered'})).status,401)
+ const probe={'x-logging-fixture-reader':'rate-probe'}
+ let refused=false
+ // Up to 241 requests allows one wall-clock minute boundary during the burst.
+ // An invalid operation is rejected after admission, without touching diagnostic data.
+ for(let attempt=0;attempt<241;attempt++){
+  const response=await call('not-an-operation',{},probe)
+  await response.text()
+  if(response.status===429){refused=true;break}
+  assert.equal(response.status,400)
+ }
+ assert.equal(refused,true,'The per-principal admission limit must remain effective')
+ const own=await call('sources',{tenantId:'fixture-a'})
+ assert.equal(own.status,200)
+ assert.equal((await own.json()).status,'completed')
+ const foreign=await call('sources',{tenantId:'fixture-b'})
+ assert.deepEqual(await foreign.json(),{status:'rejected',sources:[]})
+})
