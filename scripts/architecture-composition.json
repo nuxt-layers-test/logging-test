@@ -1,0 +1,101 @@
+{
+  "groups": [
+    {
+      "name": "logging-nuxt",
+      "complete": false,
+      "entries": [
+        {
+          "path": "server/plugins/logging.ts"
+        },
+        {
+          "path": "server/utils/logging-database.ts"
+        },
+        {
+          "path": "scripts/migrate-logging.mjs"
+        },
+        {
+          "path": "package.json",
+          "match": "\"@nuxt-layers/logging\":"
+        },
+        {
+          "path": "package.json",
+          "match": "\"db:migrate\":"
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "const mode="
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "includes(mode)"
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "extends:["
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "runtimeConfig:"
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "css:["
+        },
+        {
+          "path": "app/assets/css/logging-test.css",
+          "match": "@nuxt-layers/logging"
+        },
+        {
+          "path": "app/composables/useTestCapabilities.ts",
+          "match": "const {loggingPresentation"
+        },
+        {
+          "path": "app/composables/useTestCapabilities.ts",
+          "match": "...(loggingPresentation?"
+        },
+        {
+          "path": "fixtures/diagnostics.ts",
+          "match": "import { createFixtureSink"
+        },
+        {
+          "path": "fixtures/diagnostics.ts",
+          "match": "export const fixtureSettings"
+        },
+        {
+          "path": "fixtures/diagnostics.ts",
+          "range": [
+            32,
+            36
+          ]
+        }
+      ]
+    },
+    {
+      "name": "logging-headless",
+      "complete": false,
+      "entries": [
+        {
+          "path": "server/utils/logging-database.ts"
+        },
+        {
+          "path": "scripts/migrate-logging.mjs"
+        },
+        {
+          "path": "package.json",
+          "match": "\"@nuxt-layers/logging\":"
+        },
+        {
+          "path": "package.json",
+          "match": "\"fixture:seed\":"
+        },
+        {
+          "path": "scripts/seed-logging.ts",
+          "range": [
+            1,
+            21
+          ]
+        }
+      ]
+    }
+  ]
+}

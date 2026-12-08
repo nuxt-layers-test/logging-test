@@ -52,5 +52,6 @@ jobs:
             ROLE="$role" SECRET="$secret" node -e 'const fs=require("node:fs");const role=process.env.ROLE;fs.writeFileSync(process.env.LOCALAPPDATA+"/NuxtLayers/development/owners/logging/"+role+".json",JSON.stringify({schema:"logging",host:"127.0.0.1",port:5432,database:"nuxt_layers",user:"nl_logging_"+role,password:process.env.SECRET}),{mode:0o600})'
           done
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm install --frozen-lockfile
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:provider
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm exec playwright install --with-deps chromium --only-shell
-      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:acceptance
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:browser-acceptance

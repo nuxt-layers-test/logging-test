@@ -7,3 +7,5 @@ With both other development hosts stopped, provision the Logging owner through t
 The CI provider job uses a disposable PostgreSQL 18 instance with the canonical scoped-role provisioning SQL. This is additional real-provider evidence, not verification of the owner's Docker Desktop instance or real IAM, legal or external-provider authority.
 
 Previous tests and evidence remain in Git history; the redundant fixture viewer is deliberately absent. Its navigation test now verifies the standard workspace and preservation of genuine application shell state.
+
+CI separates the provider/HTTP/route-mode phase from browser installation and browser acceptance. Local `pnpm test:acceptance` performs both phases with the already provisioned browser. The native pnpm 12 executable and JS distributions are invoked directly in their appropriate forms.

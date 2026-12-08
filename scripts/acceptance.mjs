@@ -3,7 +3,12 @@ import {setTimeout as delay} from 'node:timers/promises'
 const pnpm=process.env.npm_execpath
 if(!pnpm)throw Error('Invoke using pnpm test:acceptance')
 const base='http://127.0.0.1:3107'
-const start=(args,env={})=>spawn(process.execPath,[pnpm,...args],{stdio:'inherit',env:{...process.env,PLAYWRIGHT_BROWSERS_PATH:'0',...env},detached:process.platform!=='win32'})
+const phase=process.argv[2]??'all'
+if(!['all','provider','browser'].includes(phase))throw Error('Invalid acceptance phase')
+const isJavaScript=/\.[cm]?js$/i.test(pnpm)
+const executable=isJavaScript?process.execPath:pnpm
+const prefix=isJavaScript?[pnpm]:[]
+const start=(args,env={})=>spawn(executable,[...prefix,...args],{stdio:'inherit',env:{...process.env,PLAYWRIGHT_BROWSERS_PATH:'0',...env},detached:process.platform!=='win32'})
 const wait=child=>new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',(code,signal)=>code===0&&!signal?resolve():reject(Error('Command failed: '+code+' '+signal)))})
 const run=async(args,env)=>await wait(start(args,env))
 async function responds(){
@@ -31,9 +36,14 @@ async function withHost(mode,checks){
  }
 }
 if(await responds())throw Error('Stop the existing independent host before acceptance')
-await run(['run','db:migrate'])
-await run(['run','test:postgres'])
-await run(['run','fixture:seed'])
-await withHost('gui',['test:http','test:browser'])
-await withHost('api-only',['test:presentation-mode'])
-await withHost('remapped',['test:presentation-mode'])
+if(phase!=='browser'){
+ await run(['run','db:migrate'])
+ await run(['run','test:postgres'])
+ await run(['run','fixture:seed'])
+ await withHost('gui',phase==='all'?['test:http','test:browser']:['test:http'])
+ await withHost('api-only',['test:presentation-mode'])
+ await withHost('remapped',['test:presentation-mode'])
+}else{
+ await run(['run','fixture:seed'])
+ await withHost('gui',['test:browser'])
+}

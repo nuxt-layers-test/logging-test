@@ -6,6 +6,7 @@ import { fixtureSources, fixtureSettings, fixtureExternal, normalisedCatalogue, 
 // Real PostgreSQL; synthetic source events and local qualification are fixture evidence only.
 // The seed is a separate headless public consumer. No direct diagnostic-store reads.
 if(process.env.NODE_ENV==='production')throw new Error('Local acceptance fixture only')
+process.env.NODE_ENV??='test'
 type Tenant='fixture-a'|'fixture-b'
 const pool=loggingPool()
 let service:Awaited<ReturnType<typeof composeLogging<Tenant>>>|undefined

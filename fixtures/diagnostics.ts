@@ -1,6 +1,6 @@
 // Source-owned synthetic acceptance catalogue and data, not operational IAM or policy.
 import type { Catalogue } from '@nuxt-layers/error-normalisation'
-import type { FixturePrincipal } from '@nuxt-layers/logging/fixture'
+import { createFixtureSink, type FixturePrincipal } from '@nuxt-layers/logging/fixture'
 import type { Options, Rule, Severity } from '@nuxt-layers/logging'
 export const fixtureSource='fixture'
 export const fixtureTenant='fixture-a'
@@ -30,10 +30,7 @@ export const fixturePrincipals:FixturePrincipal[]=[
 ]
 export const fixtureSettings={rules:fixtureRules,policyRevision:'fixture-v1',retentionMs:86400000,capacity:10000}
 export function fixtureExternal():NonNullable<Options<unknown>['externalSinks']>{
- const attempts=new Set<string>()
- return [{id:'fixture-external',maxAttempts:1,sink:{write:async record=>{
-  if(record.severity==='error'&&!attempts.has(record.id)){attempts.add(record.id);return 'refused'}
-  if(record.severity==='fatal')return 'uncertain'
-  return 'delivered'
- }}}]
+ return [{id:'fixture-external',maxAttempts:1,sink:createFixtureSink({
+  mode:'isolated-test',defaultOutcome:'delivered',outcomes:{error:['refused','delivered'],fatal:['uncertain']},
+ })}]
 }

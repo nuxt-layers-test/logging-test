@@ -58,7 +58,10 @@
     "test:browser": "node scripts/browser.mjs",
     "test:browser:install": "node scripts/browser.mjs install",
     "test:presentation-mode": "node --test tests/presentation-mode.test.mjs",
-    "test:acceptance": "node scripts/acceptance.mjs"
+    "test:acceptance": "node scripts/acceptance.mjs",
+    "test:provider": "node scripts/acceptance.mjs provider",
+    "test:browser-acceptance": "node scripts/acceptance.mjs browser",
+    "report:architecture": "development-tools architecture report"
   },
   "dependencies": {
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
@@ -69,7 +72,7 @@
     "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
     "@nuxt-layers/ui": "github:nuxt-layers/ui#026bf19005e86bcf1496d7839c16570713aee17c",
     "h3": "1.15.11",
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#2b5741348591fbce112c11644ef39aabe97e0c15"
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#340a584649c0881c620799553f7ccb6101bb9b29"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
