@@ -45,16 +45,9 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test:headless": "node --test tests/headless.test.ts tests/lifecycle.test.ts",
-    "test:http": "node --test tests/http.test.mjs",
-    "typecheck": "nuxt typecheck",
-    "test:browser": "node scripts/browser.mjs",
-    "test:browser:install": "node scripts/browser.mjs install",
-    "db:migrate": "node scripts/migrate-logging.mjs",
-    "test:postgres": "node --test tests/postgres.test.ts"
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#7fbfcaf4d61323228e3304d291b9bea7a58f3173",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "nuxt": "4.7.1",
     "vue": "3.5.46",
