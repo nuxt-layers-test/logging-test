@@ -1,6 +1,6 @@
 # Logging independent acceptance
 
-Local-only host for the rebuilt Logging artefact, pinned to 35f43a40c4b1b66e7eb07ec60f47e72fbdf9955d. No duplicate diagnostic GUI or service logic. Synthetic identity and authorisation ports model parent (fixture-a), child (fixture-b), unrelated sibling (fixture-c) and denied roles. Parent has an explicit downward read grant only to fixture-b. This is not operational IAM acceptance.
+Local-only host for the rebuilt Logging artefact, pinned to 32c1d901673f7d753e05b90a7f98c92c458e473a. No duplicate diagnostic GUI or service logic. Synthetic identity and authorisation ports model parent (fixture-a), child (fixture-b), unrelated sibling (fixture-c) and denied roles. Parent has an explicit downward read grant only to fixture-b. This is not operational IAM acceptance.
 
 ## Setup
 
@@ -22,3 +22,7 @@ pnpm dev
 ```
 
 Open http://127.0.0.1:3107/sign-in and use the generated local token. In a second terminal set LOGGING_TEST_TOKEN to the same value (do not commit it) and PLAYWRIGHT_BROWSERS_PATH=0; run pnpm test:http and pnpm test:browser. These run tests owned by Logging in tests/server and tests/app. The host uses loopback HTTP only, a transient HttpOnly session, synthetic policies/approval, and PostgreSQL persistence. Remote producer HTTP intake is disabled. Manual role switching and presentation review are required. No production IAM, Clock, external destination or regulatory acceptance is asserted.
+
+## Shared development checks
+
+Use `pnpm toolchain:verify`, `pnpm toolchain:drift`, `pnpm toolchain:sync` and `pnpm check:layout` as in the reference application template. `pnpm report:architecture` reports the current candidate's provisional composition attribution; `pnpm check:architecture` is strict and will fail while the manifest is incomplete or exceeds the ceiling. Do not treat a report as conformance. Fixture identity policy and test-only code require separate ownership attribution before completing the manifest.

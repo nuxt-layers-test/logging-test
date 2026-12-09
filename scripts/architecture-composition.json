@@ -1,0 +1,53 @@
+{
+  "groups": [
+    {
+      "name": "logging-nuxt",
+      "complete": false,
+      "entries": [
+        {
+          "path": "server/plugins/logging.ts"
+        },
+        {
+          "path": "server/utils/logging-database.ts"
+        },
+        {
+          "path": "scripts/migrate-logging.mjs"
+        },
+        {
+          "path": "package.json",
+          "match": "\"@nuxt-layers/logging\":"
+        },
+        {
+          "path": "package.json",
+          "match": "\"db:migrate\":"
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "extends:["
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "runtimeConfig:"
+        },
+        {
+          "path": "nuxt.config.ts",
+          "match": "css:["
+        },
+        {
+          "path": "app/assets/css/logging-test.css",
+          "match": "@nuxt-layers/logging"
+        },
+        {
+          "path": "app/composables/useI18n.ts"
+        },
+        {
+          "path": "app/composables/useTestCapabilities.ts",
+          "match": "name:'Logging'"
+        },
+        {
+          "path": "server/api/test-session.post.ts"
+        }
+      ]
+    }
+  ]
+}

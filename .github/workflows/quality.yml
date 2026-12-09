@@ -28,6 +28,9 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm install --frozen-lockfile
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm toolchain:verify
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm check:layout
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm report:architecture
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm typecheck
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm build
       - name: Provision isolated PostgreSQL and test credentials
