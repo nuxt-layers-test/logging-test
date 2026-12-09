@@ -45,30 +45,35 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test:headless": "node --test tests/headless.test.ts tests/lifecycle.test.ts",
-    "test:http": "node --test tests/http.test.mjs",
     "typecheck": "nuxt typecheck",
-    "test:browser": "node scripts/browser.mjs",
-    "test:browser:install": "node scripts/browser.mjs install",
     "db:migrate": "node scripts/migrate-logging.mjs",
-    "test:postgres": "node --test tests/postgres.test.ts"
+    "test:http": "node --test node_modules/@nuxt-layers/logging/tests/server/endpoints.test.mjs",
+    "test:browser": "node --test node_modules/@nuxt-layers/logging/tests/app/presentation.test.mjs",
+    "test:browser:install": "playwright install chromium",
+    "toolchain:verify": "development-tools toolchain verify --catalogue",
+    "toolchain:drift": "development-tools toolchain sync --check",
+    "toolchain:sync": "development-tools toolchain sync --apply",
+    "check:layout": "development-tools architecture layout",
+    "check:architecture": "development-tools architecture check",
+    "report:architecture": "development-tools architecture report"
   },
   "dependencies": {
-    "@nuxt-layers/logging": "github:nuxt-layers/logging#7fbfcaf4d61323228e3304d291b9bea7a58f3173",
+    "@nuxt-layers/logging": "github:nuxt-layers/logging#32c1d901673f7d753e05b90a7f98c92c458e473a",
     "@nuxt-layers/theme-manager": "github:nuxt-layers/theme-manager#33c17c1d6457ccf5a1e1d32aaac0766c54c993a9",
     "nuxt": "4.7.1",
-    "vue": "3.5.46",
-    "vue-router": "5.6.0",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1",
     "pg": "^8.23.1",
     "@nuxt-layers/error-normalisation": "github:nuxt-layers/error-normalisation#0f9b3c3eb33f63113232e470ea3c896a07037191",
     "@nuxt-layers/ui": "github:nuxt-layers/ui#026bf19005e86bcf1496d7839c16570713aee17c"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "typescript": "6.0.3",
     "vue-tsc": "3.3.14",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "@nuxt-layers-test/development-tools": "github:nuxt-layers-test/development-tools#master"
   }
 }

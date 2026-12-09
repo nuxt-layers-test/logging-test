@@ -8,6 +8,17 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-postgres-only
+          POSTGRES_DB: nuxt_layers
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nuxt_layers"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -17,6 +28,31 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm install --frozen-lockfile
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm toolchain:verify
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm check:layout
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm report:architecture
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm typecheck
-      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:headless
       - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm build
+      - name: Provision isolated PostgreSQL and test credentials
+        shell: bash
+        run: |
+          node scripts/provision-ci.mjs
+          echo "LOCALAPPDATA=$RUNNER_TEMP/logging-fixture" >> "$GITHUB_ENV"
+          echo "LOGGING_TEST_TOKEN=$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=0" >> "$GITHUB_ENV"
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm db:migrate
+      - run: npm exec --yes --package=corepack@0.36.0 -- corepack pnpm exec playwright install --with-deps chromium
+      - name: Live endpoint and GUI acceptance
+        shell: bash
+        run: |
+          npm exec --yes --package=corepack@0.36.0 -- corepack pnpm dev > "$RUNNER_TEMP/logging-host.log" 2>&1 &
+          host_pid=$!
+          trap 'kill "$host_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:3107/ > /dev/null; then break; fi
+            if ! kill -0 "$host_pid" 2>/dev/null; then exit 1; fi
+            sleep 2
+          done
+          curl --silent --fail http://127.0.0.1:3107/ > /dev/null
+          npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:http
+          npm exec --yes --package=corepack@0.36.0 -- corepack pnpm test:browser
