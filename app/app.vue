@@ -41,12 +41,11 @@
           <TestAppearanceMenu />
           <div class="flex items-center gap-step-xs rounded-control border border-edge-base-default bg-fill-base-default px-step-sm py-step-xs text-caption text-pen-muted-default" role="status" aria-label="Authentication status">
             <span class="size-2 rounded-full bg-fill-muted-default" aria-hidden="true"></span>
-            Not signed in
+            <NuxtLink to="/sign-in">Test session</NuxtLink>
           </div>
         </div>
       </header>
       <main id="main-content" class="test-main p-step-md md:p-step-lg">
-        <LoggingFixtureControls v-if="route.path === '/logging' || route.path.startsWith('/logging/')" />
         <NuxtPage />
       </main>
     </div>
