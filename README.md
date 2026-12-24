@@ -1,6 +1,6 @@
 # Logging independent acceptance
 
-Local-only host for the rebuilt Logging artefact, pinned to 32c1d901673f7d753e05b90a7f98c92c458e473a. No duplicate diagnostic GUI or service logic. Synthetic identity and authorisation ports model parent (fixture-a), child (fixture-b), unrelated sibling (fixture-c) and denied roles. Parent has an explicit downward read grant only to fixture-b. This is not operational IAM acceptance.
+Local-only host for the rebuilt Logging artefact, pinned to logging-legacy 0aa399e7fa7948f31d81e03331e7710f842d11b1 (merged rebuild). No duplicate diagnostic GUI or service logic. Synthetic identity and authorisation ports model parent (fixture-a), child (fixture-b), unrelated sibling (fixture-c) and denied roles. Parent has an explicit downward read grant only to fixture-b. This is not operational IAM acceptance.
 
 ## Setup
 
